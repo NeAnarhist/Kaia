@@ -1,0 +1,22 @@
+{
+  "name": "bot",
+  "version": "1.0.0",
+  "description": "",
+  "homepage": "https://github.com/NeAnarhist/BOT#readme",
+  "bugs": {
+    "url": "https://github.com/NeAnarhist/BOT/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NeAnarhist/BOT.git"
+  },
+  "author": "NeAnarhist",
+  "type": "commonjs",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "discord.js": "^14.27.0"
+  }
+}
