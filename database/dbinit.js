@@ -2,7 +2,7 @@
 const Database = require('better-sqlite3');
 
 // Создание обьекта бд через класс Database содержащий Statement
-const db = new Database('kaia.db');
+const db = new Database('./database/kaia.db');
 
 function initial_database() { 
     db.pragma('foreign_keys = ON')
