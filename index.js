@@ -2,7 +2,12 @@
 const discord = require('discord.js');
 const { token } = require('./config.json');
 const { initial_database } = require('./database/dbinit.js');
-const testcommand = require('./commands/testslash.js') 
+const fs = require('node:fs');
+const path = require('node:path');  
+
+// Переменные
+const curdir = path.resolve(path.join(__dirname, 'commands'));
+const comfilelist = fs.readdirSync(curdir);
 
 // создание обьекта клиента бота и иницализация бд
 console.log(initial_database());
@@ -11,19 +16,19 @@ client.commands = new discord.Collection();
 
 client.once(discord.Events.ClientReady, (bot) => console.log(`Bot ${bot.user.displayName} is ready.`)); // нет не нейронка писала шатап мазафака
 
-client.commands.set(testcommand.data.name, testcommand)
-
-
+for (const file of comfilelist) {
+    const command = require(path.join(curdir, file));
+    client.commands.set(command.data.name, command);
+}
 
 // Секция тригера слеш команда
-client.on(discord.Events.InteractionCreate, async (interaction) => {
+client.on(discord.Events.InteractionCreate, executeCommand);
+async function executeCommand(interaction) {
     if (!interaction.isChatInputCommand()) return;
-
-    const command = client.commands.get(interaction.commandName)
+    const command = client.commands.get(interaction.commandName);
 
     if (!command) return;
-
-    await command.execute(interaction)
-})
+    await command.execute(interaction);
+}
 
 client.login(token);
