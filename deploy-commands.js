@@ -5,7 +5,7 @@ const fs = require('node:fs'); // fs - filesystem
 const path = require('node:path'); 
 
 // Обьекты и переменные com это commands 
-const { token, guildid, botid } = require('./token.json');
+const { token, guildid, botid } = require('./config.json');
 const rest = new REST({ version: '10' }).setToken(token);
 const curdir = path.resolve(path.join(__dirname, 'commands'));
 const comfilelist = fs.readdirSync(curdir);

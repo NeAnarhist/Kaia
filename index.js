@@ -1,6 +1,6 @@
 // Подключение модулей
 const discord = require('discord.js');
-const { token } = require('./token.json');
+const { token } = require('./config.json');
 const { initial_database } = require('./database/dbinit.js');
 const testcommand = require('./commands/testslash.js') 
 
