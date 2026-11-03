@@ -16,6 +16,7 @@ client.commands = new discord.Collection();
 
 client.once(discord.Events.ClientReady, (bot) => console.log(`Bot ${bot.user.displayName} is ready.`)); // нет не нейронка писала шатап мазафака
 
+// Цикл регистрации команд в .commands
 for (const file of comfilelist) {
     const command = require(path.join(curdir, file));
     client.commands.set(command.data.name, command);
@@ -24,11 +25,19 @@ for (const file of comfilelist) {
 // Секция тригера слеш команда
 client.on(discord.Events.InteractionCreate, executeCommand);
 async function executeCommand(interaction) {
-    if (!interaction.isChatInputCommand()) return;
-    const command = client.commands.get(interaction.commandName);
+    if (interaction.isChatInputCommand()) { 
+        const command = client.commands.get(interaction.commandName);
+        if (!command) return;
 
-    if (!command) return;
-    await command.execute(interaction);
+        await command.execute(interaction);
+    }
+    if (interaction.isButton()) {
+        const doublestring = interaction.customId.split(':');
+        const command = client.commands.get(doublestring[0])
+        const buttonname = doublestring[1]
+        //console.log(`${buttonname}Execute`)
+        command[`${buttonname}Execute`]();
+    } 
 }
 
 client.login(token);

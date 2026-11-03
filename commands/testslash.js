@@ -3,6 +3,13 @@ const discord = require('discord.js');
 module.exports = {
 	data: new discord.SlashCommandBuilder().setName('zig').setDescription('boba'),
 	async execute(interaction) {
-		await interaction.reply('Hail');
+		const testbutton = new discord.ButtonBuilder().setCustomId('zig:testbutton').setLabel('Тригер').setStyle(discord.ButtonStyle.Danger);
+
+		const row = new discord.ActionRowBuilder().addComponents(testbutton);
+		await interaction.reply({
+			content: 'Hail',
+			components: [row]
+		});
 	},
+	testbuttonExecute: () => console.log('Тригер кнопки сработал!'),
 };
