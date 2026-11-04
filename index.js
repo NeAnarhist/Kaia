@@ -6,8 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');  
 
 // Переменные
-const curdir = path.resolve(path.join(__dirname, 'commands'));
-const comfilelist = fs.readdirSync(curdir);
+const comdir = path.resolve(path.join(__dirname, 'commands'));
 
 // создание обьекта клиента бота и иницализация бд
 console.log(initial_database());
@@ -16,12 +15,19 @@ client.commands = new discord.Collection();
 
 client.once(discord.Events.ClientReady, (bot) => console.log(`Bot ${bot.user.displayName} is ready.`)); // нет не нейронка писала шатап мазафака
 
-// Цикл регистрации команд в .commands
-for (const file of comfilelist) {
-    const command = require(path.join(curdir, file));
-    client.commands.set(command.data.name, command);
-}
-
+// Рекурсивная функция регистрации команд в .commands
+function reg_command(dir) {
+    const dirfilelist = fs.readdirSync(dir, {withFileTypes: true});
+        for (const file of dirfilelist) {
+            
+            if (file.isDirectory()) {
+                reg_command(path.join(dir, file.name));
+                continue;
+            }
+            const command = require(path.join(dir, file.name));
+            client.commands.set(command.data.name, command);
+        }
+    }
 // Секция тригера слеш команда
 client.on(discord.Events.InteractionCreate, executeCommand);
 async function executeCommand(interaction) {
@@ -40,4 +46,5 @@ async function executeCommand(interaction) {
     } 
 }
 
+reg_command(comdir);
 client.login(token);
