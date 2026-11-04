@@ -36,7 +36,7 @@ async function executeCommand(interaction) {
         const command = client.commands.get(doublestring[0]);
         const buttonname = doublestring[1];
 
-        command[`${buttonname}Execute`](interaction);
+        await command[`${buttonname}Execute`](interaction);
     } 
 }
 
