@@ -11,5 +11,5 @@ module.exports = {
 			components: [row]
 		});
 	},
-	testbuttonExecute: () => console.log('Тригер кнопки сработал!'),
+	testbuttonExecute: (interaction) => interaction.reply('бебеебе'),
 };
