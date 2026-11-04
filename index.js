@@ -25,18 +25,18 @@ for (const file of comfilelist) {
 // Секция тригера слеш команда
 client.on(discord.Events.InteractionCreate, executeCommand);
 async function executeCommand(interaction) {
-    if (interaction.isChatInputCommand()) { 
+    if (interaction.isChatInputCommand()) { // тригер использования слеш команд
         const command = client.commands.get(interaction.commandName);
         if (!command) return;
 
         await command.execute(interaction);
     }
-    if (interaction.isButton()) {
+    if (interaction.isButton()) { // тригер кнопок
         const doublestring = interaction.customId.split(':');
-        const command = client.commands.get(doublestring[0])
-        const buttonname = doublestring[1]
-        //console.log(`${buttonname}Execute`)
-        command[`${buttonname}Execute`]();
+        const command = client.commands.get(doublestring[0]);
+        const buttonname = doublestring[1];
+
+        command[`${buttonname}Execute`](interaction);
     } 
 }
 
