@@ -16,7 +16,14 @@ function initial_database() {
         CREATE TABLE IF NOT EXISTS events_dossier(
         id INTEGER PRIMARY KEY REFERENCES user_general(id) ON DELETE CASCADE,
         dossier TEXT
-        )`);
+        );
+        
+        CREATE TABLE IF NOT EXISTS voting_table(
+        votemesid INTEGER PRIMARY KEY,
+        approve INTEGER DEFAULT 0,
+        refuse INTEGER DEFAULT 3,
+        skipvote INTEGER DEFAULT 0)
+        `);
     console.log(db.pragma('foreign_keys')); // Почему не db.exec()? Потомучто db.pragma() возвращает масив с настройками что удобно для отладок.
     return "База данных инициализирована!";
     

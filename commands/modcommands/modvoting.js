@@ -14,6 +14,7 @@ module.exports = {
             content: 'тест 1',
             components: [row]
         });
+        const message = await interaction.fetchReply();
     },
     approveExecute: (interaction) => interaction.reply('Тест1'),
     refuseExecute: (interaction) => interaction.reply('Тест1'),
