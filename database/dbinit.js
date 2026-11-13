@@ -22,7 +22,9 @@ function initial_database() {
         votemesid INTEGER PRIMARY KEY,
         approve TEXT,
         refuse TEXT,
-        skipvote TEXT)
+        skipvote TEXT);
+
+        DELETE FROM voting_table
         `);
     console.log(db.pragma('foreign_keys')); // Почему не db.exec()? Потомучто db.pragma() возвращает масив с настройками что удобно для отладок.
     return "База данных инициализирована!";
