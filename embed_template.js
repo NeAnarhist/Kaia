@@ -2,24 +2,18 @@ const discord = require("discord.js");
 const { EmbedBuilder } = require('discord.js');
 
 class embed_template { // Заготовка
-    constructor(title, desc, ) {
+    constructor(title, desc, author, thumbnail, fields, image, footer) {
         this.exampleEmbed = new EmbedBuilder()
-            .setColor(0x0099ff)
+            .setColor(0x2d2f20)
             .setTitle(title)
-            .setURL('https://discord.js.org/')
-            .setAuthor({ name: 'Some name', iconURL: 'https://i.imgur.com/AfFp7pu.png', url: 'https://discord.js.org' })
+            // .setURL('https://discord.js.org/')
+            .setAuthor(author)
             .setDescription(desc)
-            .setThumbnail('https://i.imgur.com/AfFp7pu.png')
-            .addFields(
-                { name: 'Regular field title', value: 'Some value here' },
-                { name: '\u200B', value: '\u200B' },
-                { name: 'Inline field title', value: 'Some value here', inline: true },
-                { name: 'Inline field title', value: 'Some value here', inline: true },
-            )
-            .addFields({ name: 'Inline field title', value: 'Some value here', inline: true })
-            .setImage('https://i.imgur.com/AfFp7pu.png')
+            .setThumbnail(thumbnail)
+            .addFields(fields)
+            .setImage(image)
             .setTimestamp()
-            .setFooter({ text: 'Some footer text here', iconURL: 'https://i.imgur.com/AfFp7pu.png' });
+            .setFooter(footer);
     }
 
     get() {
