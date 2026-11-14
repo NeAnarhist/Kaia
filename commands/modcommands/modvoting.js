@@ -29,16 +29,25 @@ module.exports = {
     data: new discord.SlashCommandBuilder().setName('mutevote').setDescription('Voting on the punishment of a server member.')
     .addStringOption(option => option.setName('rule').setDescription('Choose rule').setRequired(true).addChoices(...choices))
     .addUserOption(option => option.setName('member').setDescription('Choose member').setRequired(true))
-    .addIntegerOption(option => option.setName('time').setDescription('Choose time')),
+    .addIntegerOption(option => option.setName('time').setDescription('Choose time'))
+    .addBooleanOption(option => option.setName('ban').setDescription('Ban?'))
+    .addBooleanOption(option => option.setName('remrole').setDescription('Remove role?')),
     async execute(interaction) {
         if (interaction.member.roles.cache.has(modrole)) {
-            const approvebutton = new discord.ButtonBuilder().setCustomId('mutevote:approve').setLabel('Одобрено').setStyle(discord.ButtonStyle.Success);
-            const refusebutton = new discord.ButtonBuilder().setCustomId('mutevote:refuse').setLabel('Отказано').setStyle(discord.ButtonStyle.Danger);
-            const skiptimebutton = new discord.ButtonBuilder().setCustomId('mutevote:skip').setLabel('Пропустить таймер').setStyle(discord.ButtonStyle.Secondary);
-
             const time = interaction.options.getInteger('time') * 3600000;
             const member = String(interaction.options.getUser('member').id);
             const rule = interaction.options.getString('rule');
+            const ban = interaction.options.getBoolean('ban') ?? false;
+            const removerole = interaction.options.getBoolean('remrole') ?? false;
+
+            if (rules[rule].mute < time || rules[rule].ban != ban && rules[rule].ban === false || rules[rule].serious != removerole && rules[rule].serious === false) {
+                interaction.reply({ content: 'Несоразмерное наказание.', flags: discord.MessageFlags.Ephemeral });
+                return
+            }
+            
+            const approvebutton = new discord.ButtonBuilder().setCustomId('mutevote:approve').setLabel('Одобрено').setStyle(discord.ButtonStyle.Success);
+            const refusebutton = new discord.ButtonBuilder().setCustomId('mutevote:refuse').setLabel('Отказано').setStyle(discord.ButtonStyle.Danger);
+            const skiptimebutton = new discord.ButtonBuilder().setCustomId('mutevote:skip').setLabel('Пропустить таймер').setStyle(discord.ButtonStyle.Secondary);
 
             const row = new discord.ActionRowBuilder().addComponents(approvebutton, refusebutton, skiptimebutton);
 
