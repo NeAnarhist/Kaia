@@ -1,6 +1,6 @@
 const { db } = require('../../database/dbinit.js')
 const discord = require('discord.js');
-const { rules, modrole, banditrole, guildid } = require('../../config.json');
+const { rules, modrole, banditrole, memberrole } = require('../../config.json');
 
 // переменные
 const dbstartvoting = db.prepare(`INSERT INTO voting_table (votemesid, targetuser, punishment) VALUES (?, ?, ?)`);
@@ -15,14 +15,33 @@ const timers = new Map();
 
 // Функции
 async function finishvoting(message) {
-    const punishment = JSON.parse(getpunishment.get(message.id).punishment);
-    const member = await message.guild.members.fetch(gettargetuser.get(message.id).targetuser).catch(() => null);
-    
-    try {
-        await member.timeout(punishment.mute, "Тестовая причина");
-    } catch (error) { console.error('Таймаут не выдан, возможно пользователь покинул сервер:', error) }
+    const row = getpunishment.get(message.id);
+    if (!row) return
+    const punishment = JSON.parse(row.punishment);
+    const memberid = gettargetuser.get(message.id).targetuser;
+    const member = await message.guild.members.fetch(memberid).catch(() => null);
+
+    if (punishment.ban) {
+        await message.guild.members.ban(memberid, { reason: 'Наказан комиссарами' });
+        await message.delete().catch(() => null);
+        dbendvoting.run(message.id);
+        timers.delete(message.id);
+        return
+    }
+    if (punishment.mute) {
+        try {
+            await member.timeout(punishment.mute, "Тестовая причина");
+        } catch (error) { console.error('Таймаут не выдан, возможно пользователь покинул сервер:', error) }
+    }
+    if (punishment.removerole) {
+        try {
+            await member.roles.remove(memberrole, 'Роль забрана по решению комиссаров');
+            await member.roles.add(banditrole, 'Роль выдана ро решению комиссаров');
+        } catch (error) { console.error('Роль не убрана, возможно пользователь покинул сервер.' , error) }
+    }
     await message.delete().catch(() => null);
     dbendvoting.run(message.id);
+    timers.delete(message.id);
 }
 
 module.exports = {
@@ -57,7 +76,7 @@ module.exports = {
             });
 
             const message = await interaction.fetchReply();
-            const punishment = JSON.stringify({ mute: time });
+            const punishment = JSON.stringify({ mute: time, ban: ban, removerole: removerole });
             dbstartvoting.run(message.id, member, punishment);
             
             await interaction.followUp({
@@ -76,6 +95,7 @@ module.exports = {
         const timer = timers.get(interaction.message.id);
         clearTimeout(timer);
         finishvoting(interaction.message).catch(() => null);
+        timers.delete(interaction.message.id);
     },
 
 }

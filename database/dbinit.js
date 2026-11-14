@@ -20,8 +20,8 @@ function initial_database() {
         
         CREATE TABLE IF NOT EXISTS voting_table(
         votemesid INTEGER PRIMARY KEY,
-        targetuser TEXT,
-        punishment TEXT,
+        targetuser TEXT NOT NULL,
+        punishment TEXT NOT NULL,
         approve TEXT,
         refuse TEXT,
         skipvote TEXT);
