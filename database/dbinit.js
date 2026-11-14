@@ -1,7 +1,7 @@
-// Подключение основного модуля бд
+// Подключение основго модуля бд
 const Database = require('better-sqlite3');
 
-// Создание объекта бд через класс Database содержащий Statement
+// Создание обьекта бд через класс Database содержащий Statement
 const db = new Database('./database/kaia.db');
 
 function initial_database() { 
@@ -16,12 +16,21 @@ function initial_database() {
         CREATE TABLE IF NOT EXISTS events_dossier(
         id INTEGER PRIMARY KEY REFERENCES user_general(id) ON DELETE CASCADE,
         dossier TEXT
-        )`);
-    console.log(db.pragma('foreign_keys')); // Почему не db.exec()? Потому что db.pragma() возвращает массив с настройками что удобно для отладок.
+        );
+        
+        CREATE TABLE IF NOT EXISTS voting_table(
+        votemesid INTEGER PRIMARY KEY,
+        targetuser TEXT,
+        punishment TEXT,
+        approve TEXT,
+        refuse TEXT,
+        skipvote TEXT);
+
+        DELETE FROM voting_table
+        `);
+    console.log(db.pragma('foreign_keys')); // Почему не db.exec()? Потомучто db.pragma() возвращает масив с настройками что удобно для отладок.
     return "База данных инициализирована!";
     
 }
 
 module.exports = {initial_database, db};
-
-// Родион безграмотное чмо.

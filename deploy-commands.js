@@ -7,16 +7,11 @@ const path = require('node:path');
 // Обьекты и переменные com это commands 
 const { token, guildid, botid } = require('./config.json');
 const rest = new REST({ version: '10' }).setToken(token);
-const curdir = path.resolve(path.join(__dirname, 'commands'));
-const comfilelist = fs.readdirSync(curdir);
+const comdir = path.resolve(path.join(__dirname, 'commands'));
+const comlist = [];
 
 async function deploycommand() {
-    const comlist = [];
-
-    for (const file of comfilelist) {
-        const { data } = require(path.join(curdir, file));
-        comlist.push(data.toJSON());
-    }
+    commandlist(comdir);
     await rest.put(
         Routes.applicationGuildCommands(botid, guildid),
         { body: comlist }
@@ -24,4 +19,16 @@ async function deploycommand() {
     console.log('Команды зарегестрированы.');
 }
 
-deploycommand()
+function commandlist(dir) {
+    const dirfilelist = fs.readdirSync(dir, {withFileTypes: true});
+
+    for (const file of dirfilelist) {  
+        if (file.isDirectory()) {
+            commandlist(path.join(dir, file.name));                
+            continue;
+       }
+        const command = require(path.join(dir, file.name));
+        comlist.push(command.data);
+    }
+}
+deploycommand(comdir);
