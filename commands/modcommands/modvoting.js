@@ -1,10 +1,12 @@
 const { db } = require('../../database/dbinit.js')
 const discord = require('discord.js');
-const { rules, modrole } = require('../../config.json');
+const { rules, modrole, banditrole, guildid } = require('../../config.json');
 
 // переменные
-const dbstartvoting = db.prepare(`INSERT INTO voting_table (votemesid, targetuser) VALUES (?, ?)`);
+const dbstartvoting = db.prepare(`INSERT INTO voting_table (votemesid, targetuser, punishment) VALUES (?, ?, ?)`);
 const dbendvoting = db.prepare(`DELETE FROM voting_table WHERE votemesid = ?`);
+const getpunishment = db.prepare(`SELECT punishment FROM voting_table WHERE votemesid = ?`);
+const gettargetuser = db.prepare(`SELECT targetuser FROM voting_table WHERE votemesid = ?`);
 const getapprove = db.prepare(`SELECT approve FROM voting_table WHERE votemesid = ?`);
 const getrefuse = db.prepare(`SELECT refuse FROM voting_table WHERE votemesid = ?`);
 const getskipvote = db.prepare(`SELECT skipvote FROM voting_table WHERE votemesid = ?`);
@@ -13,7 +15,11 @@ const timers = new Map();
 
 // Функции
 async function finishvoting(message) {
-    await message.delete();
+    const punishment = JSON.parse(getpunishment.get(message.id).punishment);
+    const member = await message.guild.members.fetch(gettargetuser.get(message.id).targetuser).catch(() => null);
+    
+    await member.timeout(punishment.mute, "Тестовая причина");
+    await message.delete().catch(() => null);
     dbendvoting.run(message.id);
 }
 
@@ -29,18 +35,19 @@ module.exports = {
             const skiptimebutton = new discord.ButtonBuilder().setCustomId('mutevote:skip').setLabel('Пропустить таймер').setStyle(discord.ButtonStyle.Secondary);
 
             const time = interaction.options.getInteger('time') * 3600000;
-            const member = String(interaction.options.getUser('member'));
+            const member = String(interaction.options.getUser('member').id);
             const rule = interaction.options.getString('rule');
 
             const row = new discord.ActionRowBuilder().addComponents(approvebutton, refusebutton, skiptimebutton);
 
             await interaction.reply({
-                content: 'тест 1',
+                content: 'тест 2',
                 components: [row]
             });
 
             const message = await interaction.fetchReply();
-            dbstartvoting.run(message.id, member);
+            const punishment = JSON.stringify({ mute: time });
+            dbstartvoting.run(message.id, member, punishment);
             
             await interaction.followUp({
                 content: 'Голосование создано.',
@@ -52,6 +59,9 @@ module.exports = {
     approveExecute: (interaction) => interaction.reply('Тест1'),
     refuseExecute: (interaction) => interaction.reply('Тест1'),
     skipExecute: (interaction) => {
+        if (!getpunishment.get(interaction.message.id)) {interaction.reply({ content: 'Голосование завершено.', flags: discord.MessageFlags.Ephemeral });
+            return
+    }
         const timer = timers.get(interaction.message.id);
         clearTimeout(timer);
         finishvoting(interaction.message);
