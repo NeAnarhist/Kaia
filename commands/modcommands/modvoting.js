@@ -18,7 +18,9 @@ async function finishvoting(message) {
     const punishment = JSON.parse(getpunishment.get(message.id).punishment);
     const member = await message.guild.members.fetch(gettargetuser.get(message.id).targetuser).catch(() => null);
     
-    await member.timeout(punishment.mute, "Тестовая причина");
+    try {
+        await member.timeout(punishment.mute, "Тестовая причина");
+    } catch (error) { console.error('Таймаут не выдан, возможно пользователь покинул сервер:', error) }
     await message.delete().catch(() => null);
     dbendvoting.run(message.id);
 }
@@ -64,7 +66,7 @@ module.exports = {
     }
         const timer = timers.get(interaction.message.id);
         clearTimeout(timer);
-        finishvoting(interaction.message);
+        finishvoting(interaction.message).catch(() => null);
     },
 
 }
