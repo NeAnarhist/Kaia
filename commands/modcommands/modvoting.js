@@ -8,13 +8,8 @@ const dbendvoting = db.prepare(`DELETE FROM voting_table WHERE votemesid = ?`);
 const getvotingtable = db.prepare(`SELECT * FROM voting_table WHERE votemesid = ?`)
 const choices = Object.keys(rules).map(key => ( { name: key, value: key } ));
 const timers = new Map();
-const statements = {
-    approve: db.prepare(`UPDATE voting_table SET approve = ? WHERE votemesid = ?`),
-    refuse:  db.prepare(`UPDATE voting_table SET refuse = ? WHERE votemesid = ?`),
-    skip:    db.prepare(`UPDATE voting_table SET skipvote = ? WHERE votemesid = ?`),
-};
 
-// sql запросы
+// гига sql запросы
 const updateskipvote = db.prepare(`
     UPDATE voting_table
     SET skipvote = CASE 
@@ -30,6 +25,56 @@ const updateskipvote = db.prepare(`
         SELECT json_insert(json_group_array(value), '$[#]', @userId)
         FROM json_each(skipvote)
     ) END
+    WHERE votemesid = @messageId
+`)
+const updateapprove = db.prepare(`
+    UPDATE voting_table
+    SET approve = CASE 
+    WHEN NOT EXISTS (
+        SELECT 1
+        FROM json_each(approve)
+        WHERE value = @userId
+    ) THEN (
+        SELECT json_insert(json_group_array(value), '$[#]', @userId)
+        FROM json_each(approve)
+    ) ELSE approve
+    END,
+    refuse = CASE
+    WHEN NOT EXISTS (
+        SELECT 1
+        FROM json_each(approve)
+        WHERE value = @userId
+    ) THEN (
+        SELECT json_group_array(value)
+        FROM json_each(refuse)
+        WHERE value != @userId
+    ) ELSE refuse
+    END
+    WHERE votemesid = @messageId
+`)
+const updaterefuse = db.prepare(`
+    UPDATE voting_table
+    SET refuse = CASE 
+    WHEN NOT EXISTS (
+        SELECT 1
+        FROM json_each(refuse)
+        WHERE value = @userId
+    ) THEN (
+        SELECT json_insert(json_group_array(value), '$[#]', @userId)
+        FROM json_each(refuse)
+    ) ELSE refuse
+    END,
+    approve = CASE
+    WHEN NOT EXISTS (
+        SELECT 1
+        FROM json_each(refuse)
+        WHERE value = @userId
+    ) THEN (
+        SELECT json_group_array(value)
+        FROM json_each(approve)
+        WHERE value != @userId
+    ) ELSE approve
+    END
     WHERE votemesid = @messageId
 `)
 
@@ -62,6 +107,23 @@ async function finishvoting(message) {
     await message.delete().catch(() => null);
     dbendvoting.run(message.id);
     timers.delete(message.id);
+}
+
+async function handleVote(interaction, dbrequest) {
+    if (!getvotingtable.get(interaction.message.id)) {interaction.reply({ content: 'Голосование завершено.', flags: discord.MessageFlags.Ephemeral });
+        return
+}
+    const user = interaction.user;
+
+    dbrequest.run({ userId: user.id, messageId: interaction.message.id });
+    const votingtable = getvotingtable.get(interaction.message.id);
+    const skipvotes = JSON.parse(votingtable.skipvote);
+    const approve = JSON.parse(votingtable.approve);
+    const refuse = JSON.parse(votingtable.refuse);
+
+    await interaction.reply({ content: 'Ваш голос учтен.', flags: discord.MessageFlags.Ephemeral })
+    await interaction.message.edit({ content: `Голосов за: ${approve.length} Голосов против: ${refuse.length} Голосов за пропуск: ${skipvotes.length}`})
+    return skipvotes
 }
 
 module.exports = {
@@ -106,22 +168,11 @@ module.exports = {
             timers.set(message.id , setTimeout(finishvoting, 10000, message));
     } else interaction.reply({ content: 'Вы не комиссар.', flags: discord.MessageFlags.Ephemeral });
 },
-    approveExecute: (interaction) => interaction.reply('Тест1'),
-    refuseExecute: (interaction) => interaction.reply('Тест1'),
+    approveExecute: async (interaction) => await handleVote(interaction, updateapprove),
+    refuseExecute: async (interaction) => await handleVote(interaction, updaterefuse),
     skipExecute: async (interaction) => {
-        if (!getvotingtable.get(interaction.message.id)) {interaction.reply({ content: 'Голосование завершено.', flags: discord.MessageFlags.Ephemeral });
-            return
-    }
-        const user = interaction.user;
-
-        updateskipvote.run({ userId: user.id, messageId: interaction.message.id });
-        const votingtable = getvotingtable.get(interaction.message.id);
-        const skipvotes = JSON.parse(votingtable.skipvote);
-        const approve = JSON.parse(votingtable.approve);
-        const refuse = JSON.parse(votingtable.refuse)
-
-        await interaction.reply({ content: 'Ваш голос учтен.', flags: discord.MessageFlags.Ephemeral })
-        await interaction.message.edit({ content: `Голосов за: ${approve.length} Голосов против: ${refuse.length} Голосов за пропуск: ${skipvotes.length}`})
+        
+        const skipvotes = await handleVote(interaction, updateskipvote);
         if (skipvotes.length === 3) {
             const timer = timers.get(interaction.message.id);
             clearTimeout(timer);
