@@ -13,7 +13,7 @@ const choices = Object.keys(rules).map(key => ( { name: key, value: key } ));
 const timers = new Map();
 const finalizing = new Set();
 
-const embed = new EmbedBuilder()
+const successEmbed = new EmbedBuilder().setColor(0x2d2f20)
     // .setColor(0x2d2f20)
     // .setTitle("Досье | " + member.displayName + ' (@' + user.username + ')')
     // .setDescription("**Основные Роли:**  " + important_roles + '\n\n**Второстепенные Роли:**  ' + secondary_roles)
@@ -26,6 +26,8 @@ const embed = new EmbedBuilder()
     //     text: 'Kaia | Досье',
     //     iconURL: interaction.client.user.displayAvatarURL()
     // });
+
+const errorEmbed = new EmbedBuilder().setColor(0x3a0f0f)
 
 // гига sql запросы
 const updateskipvote = db.prepare(`
@@ -140,35 +142,27 @@ async function finishvoting(message) {
 async function handleVote(interaction, dbrequest) {
     const start = performance.now();
     if (!getvotingtable.get(interaction.message.id)) {
-        embed.setColor(0x2d2f20)
-        embed.setTitle('Голосование завершено')
-        embed.setDescription('Вы завершили голосование.')
-
-        embed.setTimestamp()
-        embed.setFooter({
+        successEmbed.setTitle('Голосование завершено').setDescription('Вы завершили голосование.').setTimestamp()
+            .setFooter({
             text: 'Kaia | Голосование',
             iconURL: interaction.client.user.displayAvatarURL()
         });
         const elapsed = performance.now() - start;
-        embed.setAuthor({ name: 'Я это вывела за ' + elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
+        successEmbed.setAuthor({ name: 'Я это вывела за ' + elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
 
-        await interaction.reply({ embeds: [embed], flags: discord.MessageFlags.Ephemeral });
+        await interaction.reply({ embeds: [successEmbed], flags: discord.MessageFlags.Ephemeral });
         return null;
     } else if (!interaction.member.roles.cache.has(modrole)) {
         const start = performance.now();
-        embed.setColor(0x3a0f0f)
-        embed.setTitle('Упс...')
-        embed.setDescription('Вы не комиссар.')
-
-        embed.setTimestamp()
-        embed.setFooter({
+        errorEmbed.setTitle('Упс...').setDescription('Вы не комиссар.').setTimestamp()
+            .setFooter({
             text: 'Kaia | Голосование',
             iconURL: interaction.client.user.displayAvatarURL()
         });
         const elapsed = performance.now() - start;
-        embed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
+        errorEmbed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
 
-        await interaction.reply({ embeds: [embed], flags: discord.MessageFlags.Ephemeral });
+        await interaction.reply({ embeds: [errorEmbed], flags: discord.MessageFlags.Ephemeral });
         return null;
     }
 
@@ -180,20 +174,16 @@ async function handleVote(interaction, dbrequest) {
     const approve = JSON.parse(votingtable.approve);
     const refuse = JSON.parse(votingtable.refuse);
 
-    embed.setColor(0x2d2f20)
-    embed.setTitle('Готово!')
-    embed.setDescription('Ваш голос учтён')
-
-    embed.setTimestamp()
-    embed.setFooter({
+    successEmbed.setTitle('Готово!').setDescription('Ваш голос учтён').setTimestamp()
+        .setFooter({
         text: 'Kaia | Голосование',
         iconURL: interaction.client.user.displayAvatarURL()
     });
 
     const elapsed = performance.now() - start;
-    embed.setAuthor({ name: 'Я это вывела за ' + elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
+    successEmbed.setAuthor({ name: 'Я это вывела за ' + elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
 
-    await interaction.reply({ embeds: [embed], flags: discord.MessageFlags.Ephemeral })
+    await interaction.reply({ embeds: [successEmbed], flags: discord.MessageFlags.Ephemeral })
 
     const votingEmbed = EmbedBuilder.from(interaction.message.embeds[0]);
 
@@ -228,29 +218,21 @@ module.exports = {
 
             const memberObj = interaction.options.getUser('member');
 
-            embed.setColor(0x3a0f0f)
-
             if (rules[rule].mute < time || rules[rule].ban != ban && rules[rule].ban === false || rules[rule].serious != removerole && rules[rule].serious === false) {
-                embed.setTitle('Ашибачка')
-                embed.setDescription('Несоразмерное наказание. (Подсказка для даунов: прочитайте правила.)')
-
-                embed.setTimestamp()
-                embed.setFooter({
+                errorEmbed.setTitle('Ашибачка').setDescription('Несоразмерное наказание. (Подсказка для даунов: прочитайте правила.)').setTimestamp()
+                    .setFooter({
                     text: 'Kaia | Голосование',
                     iconURL: interaction.client.user.displayAvatarURL()
                 });
                 const elapsed = performance.now() - start1;
-                embed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
+                errorEmbed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
 
-                await interaction.reply({ embeds: [embed], flags: discord.MessageFlags.Ephemeral });
+                await interaction.reply({ embeds: [errorEmbed], flags: discord.MessageFlags.Ephemeral });
                 return
             }
             else if (member === owner_id) {
-                embed.setTitle('А нахуй пойти не хочешь?')
-                embed.setDescription('**BIG BROTHER IS WATCHING YOU!**')
-
-                embed.setTimestamp()
-                embed.setFooter({
+                errorEmbed.setTitle('А нахуй пойти не хочешь?').setDescription('**BIG BROTHER IS WATCHING YOU!**').setTimestamp()
+                    .setFooter({
                     text: 'Kaia | Голосование',
                     iconURL: interaction.client.user.displayAvatarURL()
                 });
@@ -259,9 +241,9 @@ module.exports = {
                 // Фотка Голяка Родиона
 
                 const elapsed = performance.now() - start1;
-                embed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
+                errorEmbed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
 
-                await interaction.reply({ embeds: [embed], flags: discord.MessageFlags.Ephemeral });
+                await interaction.reply({ embeds: [errorEmbed], flags: discord.MessageFlags.Ephemeral });
 
                 // embed.setImage(false)
                 return
@@ -304,21 +286,17 @@ module.exports = {
             const punishment = JSON.stringify({ mute: time, ban: ban, removerole: removerole });
             dbstartvoting.run(message.id, member, punishment);
 
-            embed.setColor(0x2d2f20)
-            embed.setTitle('Вуаля!')
-            embed.setDescription('Голосование создано.')
-
-            embed.setTimestamp()
-            embed.setFooter({
+            successEmbed.setTitle('Вуаля!').setDescription('Голосование создано.').setTimestamp()
+                .setFooter({
                 text: 'Kaia | Голосование',
                 iconURL: interaction.client.user.displayAvatarURL()
             });
 
             const elapsed2 = performance.now() - start2;
-            embed.setAuthor({ name: 'Я это вывела за ' + elapsed2.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
+            successEmbed.setAuthor({ name: 'Я это вывела за ' + elapsed2.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
 
             await interaction.followUp({
-                embeds: [embed],
+                embeds: [successEmbed],
                 flags: discord.MessageFlags.Ephemeral
             });
 
@@ -328,19 +306,15 @@ module.exports = {
         }
         else {
             const start = performance.now();
-            embed.setColor(0x3a0f0f)
-            embed.setTitle('Упс...')
-            embed.setDescription('Вы не комиссар.')
-
-            embed.setTimestamp()
-            embed.setFooter({
+            errorEmbed.setTitle('Упс...').setDescription('Вы не комиссар.').setTimestamp()
+                .setFooter({
                 text: 'Kaia | Голосование',
                 iconURL: interaction.client.user.displayAvatarURL()
             });
             const elapsed = performance.now() - start;
-            embed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
+            errorEmbed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
 
-            await interaction.reply({ embeds: [embed], flags: discord.MessageFlags.Ephemeral });
+            await interaction.reply({ embeds: [errorEmbed], flags: discord.MessageFlags.Ephemeral });
         }
 },
     approveExecute: async (interaction) => await handleVote(interaction, updateapprove),
