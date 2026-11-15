@@ -5,20 +5,40 @@ const { rules, modrole, banditrole, memberrole } = require('../../config.json');
 // переменные
 const dbstartvoting = db.prepare(`INSERT INTO voting_table (votemesid, targetuser, punishment) VALUES (?, ?, ?)`);
 const dbendvoting = db.prepare(`DELETE FROM voting_table WHERE votemesid = ?`);
-const getpunishment = db.prepare(`SELECT punishment FROM voting_table WHERE votemesid = ?`);
-const gettargetuser = db.prepare(`SELECT targetuser FROM voting_table WHERE votemesid = ?`);
-const getapprove = db.prepare(`SELECT approve FROM voting_table WHERE votemesid = ?`);
-const getrefuse = db.prepare(`SELECT refuse FROM voting_table WHERE votemesid = ?`);
-const getskipvote = db.prepare(`SELECT skipvote FROM voting_table WHERE votemesid = ?`);
+const getvotingtable = db.prepare(`SELECT * FROM voting_table WHERE votemesid = ?`)
 const choices = Object.keys(rules).map(key => ( { name: key, value: key } ));
 const timers = new Map();
+const statements = {
+    approve: db.prepare(`UPDATE voting_table SET approve = ? WHERE votemesid = ?`),
+    refuse:  db.prepare(`UPDATE voting_table SET refuse = ? WHERE votemesid = ?`),
+    skip:    db.prepare(`UPDATE voting_table SET skipvote = ? WHERE votemesid = ?`),
+};
+
+// sql запросы
+const updateskipvote = db.prepare(`
+    UPDATE voting_table
+    SET skipvote = CASE 
+    WHEN EXISTS (
+        SELECT 1
+        FROM json_each(skipvote)
+        WHERE value = @userId
+    ) THEN (
+        SELECT json_group_array(value)
+        FROM json_each(skipvote)
+        WHERE value != @userId
+    ) ELSE (
+        SELECT json_insert(json_group_array(value), '$[#]', @userId)
+        FROM json_each(skipvote)
+    ) END
+    WHERE votemesid = @messageId
+`)
 
 // Функции
 async function finishvoting(message) {
-    const row = getpunishment.get(message.id);
+    const row = getvotingtable.get(message.id);
     if (!row) return
     const punishment = JSON.parse(row.punishment);
-    const memberid = gettargetuser.get(message.id).targetuser;
+    const memberid = getvotingtable.get(message.id).targetuser;
     const member = await message.guild.members.fetch(memberid).catch(() => null);
 
     if (punishment.ban) {
@@ -58,7 +78,7 @@ module.exports = {
             const rule = interaction.options.getString('rule');
             const ban = interaction.options.getBoolean('ban') ?? false;
             const removerole = interaction.options.getBoolean('remrole') ?? false;
-
+            
             if (rules[rule].mute < time || rules[rule].ban != ban && rules[rule].ban === false || rules[rule].serious != removerole && rules[rule].serious === false) {
                 interaction.reply({ content: 'Несоразмерное наказание.', flags: discord.MessageFlags.Ephemeral });
                 return
@@ -71,7 +91,7 @@ module.exports = {
             const row = new discord.ActionRowBuilder().addComponents(approvebutton, refusebutton, skiptimebutton);
 
             await interaction.reply({
-                content: 'тест 2',
+                content: 'Голосов за: 0 Голосов против: 0 Голосов за пропуск: 0',
                 components: [row]
             });
 
@@ -88,14 +108,25 @@ module.exports = {
 },
     approveExecute: (interaction) => interaction.reply('Тест1'),
     refuseExecute: (interaction) => interaction.reply('Тест1'),
-    skipExecute: (interaction) => {
-        if (!getpunishment.get(interaction.message.id)) {interaction.reply({ content: 'Голосование завершено.', flags: discord.MessageFlags.Ephemeral });
+    skipExecute: async (interaction) => {
+        if (!getvotingtable.get(interaction.message.id)) {interaction.reply({ content: 'Голосование завершено.', flags: discord.MessageFlags.Ephemeral });
             return
     }
-        const timer = timers.get(interaction.message.id);
-        clearTimeout(timer);
-        finishvoting(interaction.message).catch(() => null);
-        timers.delete(interaction.message.id);
-    },
+        const user = interaction.user;
 
+        updateskipvote.run({ userId: user.id, messageId: interaction.message.id });
+        const votingtable = getvotingtable.get(interaction.message.id);
+        const skipvotes = JSON.parse(votingtable.skipvote);
+        const approve = JSON.parse(votingtable.approve);
+        const refuse = JSON.parse(votingtable.refuse)
+
+        await interaction.reply({ content: 'Ваш голос учтен.', flags: discord.MessageFlags.Ephemeral })
+        await interaction.message.edit({ content: `Голосов за: ${approve.length} Голосов против: ${refuse.length} Голосов за пропуск: ${skipvotes.length}`})
+        if (skipvotes.length === 3) {
+            const timer = timers.get(interaction.message.id);
+            clearTimeout(timer);
+            finishvoting(interaction.message).catch(() => null);
+            timers.delete(interaction.message.id);
+            }
+    }
 }
