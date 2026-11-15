@@ -1,6 +1,6 @@
 const { db } = require('../../database/dbinit.js')
 const discord = require('discord.js');
-const { rules, modrole, banditrole, memberrole } = require('../../config.json');
+const { rules, modrole, banditrole, memberrole, owner_id } = require('../../config.json');
 
 // переменные
 const dbstartvoting = db.prepare(`INSERT INTO voting_table (votemesid, targetuser, punishment) VALUES (?, ?, ?)`);
@@ -157,6 +157,9 @@ module.exports = {
             if (rules[rule].mute < time || rules[rule].ban != ban && rules[rule].ban === false || rules[rule].serious != removerole && rules[rule].serious === false) {
                 await interaction.reply({ content: 'Несоразмерное наказание.', flags: discord.MessageFlags.Ephemeral });
                 return
+            } else if (member === owner_id) {
+                await interaction.reply({ content: 'А нахуй пойти не хочешь?', flags: discord.MessageFlags.Ephemeral });
+                return
             }
             
             const approvebutton = new discord.ButtonBuilder().setCustomId('mutevote:approve').setLabel('Одобрено').setStyle(discord.ButtonStyle.Success);
@@ -180,7 +183,7 @@ module.exports = {
             });
             timers.set(message.id, setTimeout(() => {
                 finishvoting(message).catch(console.error);
-            }, 10000));
+            }, 86400000));
         } else interaction.reply({ content: 'Вы не комиссар.', flags: discord.MessageFlags.Ephemeral });
 },
     approveExecute: async (interaction) => await handleVote(interaction, updateapprove),
