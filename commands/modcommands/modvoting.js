@@ -8,26 +8,13 @@ const { formatTime } = require('../../modules/formatTime');
 // переменные
 const dbstartvoting = db.prepare(`INSERT INTO voting_table (votemesid, targetuser, punishment) VALUES (?, ?, ?)`);
 const dbendvoting = db.prepare(`DELETE FROM voting_table WHERE votemesid = ?`);
-const getvotingtable = db.prepare(`SELECT * FROM voting_table WHERE votemesid = ?`)
+const getvotingtable = db.prepare(`SELECT * FROM voting_table WHERE votemesid = ?`);
 const choices = Object.keys(rules).map(key => ( { name: key, value: key } ));
 const timers = new Map();
 const finalizing = new Set();
 
-const successEmbed = new EmbedBuilder().setColor(0x2d2f20)
-    // .setColor(0x2d2f20)
-    // .setTitle("Досье | " + member.displayName + ' (@' + user.username + ')')
-    // .setDescription("**Основные Роли:**  " + important_roles + '\n\n**Второстепенные Роли:**  ' + secondary_roles)
-    // .setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
-    // .setThumbnail(user.avatarURL({ size: 2048 }))
-    // .addFields({ name: 'Время на сервере: ', value: formatTime(Date.now() - joinedAt.getTime()) })
-    // .setImage(null)
-    // .setTimestamp()
-    // .setFooter({
-    //     text: 'Kaia | Досье',
-    //     iconURL: interaction.client.user.displayAvatarURL()
-    // });
-
-const errorEmbed = new EmbedBuilder().setColor(0x3a0f0f)
+const successEmbed = new EmbedBuilder().setColor(0x2d2f20);
+const errorEmbed = new EmbedBuilder().setColor(0x3a0f0f);
 
 // гига sql запросы
 const updateskipvote = db.prepare(`
@@ -46,7 +33,7 @@ const updateskipvote = db.prepare(`
         FROM json_each(skipvote)
     ) END
     WHERE votemesid = @messageId
-`)
+`);
 const updateapprove = db.prepare(`
     UPDATE voting_table
     SET approve = CASE 
@@ -71,7 +58,7 @@ const updateapprove = db.prepare(`
     ) ELSE refuse
     END
     WHERE votemesid = @messageId
-`)
+`);
 const updaterefuse = db.prepare(`
     UPDATE voting_table
     SET refuse = CASE 
@@ -96,12 +83,12 @@ const updaterefuse = db.prepare(`
     ) ELSE approve
     END
     WHERE votemesid = @messageId
-`)
+`);
 
 // Функции
 async function finishvoting(message) {
     const votingtable = getvotingtable.get(message.id);
-    if (!votingtable || finalizing.has(message.id)) return
+    if (!votingtable || finalizing.has(message.id)) return;
     finalizing.add(message.id);
     const punishment = JSON.parse(votingtable.punishment);
     const memberid = votingtable.targetuser;
@@ -148,10 +135,11 @@ async function handleVote(interaction, dbrequest) {
             iconURL: interaction.client.user.displayAvatarURL()
         });
         const elapsed = performance.now() - start;
-        successEmbed.setAuthor({ name: 'Я это вывела за ' + elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
+        successEmbed.setAuthor({ name: 'Я это вывела за ' + elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
 
         await interaction.reply({ embeds: [successEmbed], flags: discord.MessageFlags.Ephemeral });
         return null;
+
     } else if (!interaction.member.roles.cache.has(modrole)) {
         const start = performance.now();
         errorEmbed.setTitle('Упс...').setDescription('Вы не комиссар.').setTimestamp()
@@ -160,7 +148,7 @@ async function handleVote(interaction, dbrequest) {
             iconURL: interaction.client.user.displayAvatarURL()
         });
         const elapsed = performance.now() - start;
-        errorEmbed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
+        errorEmbed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
 
         await interaction.reply({ embeds: [errorEmbed], flags: discord.MessageFlags.Ephemeral });
         return null;
@@ -181,14 +169,14 @@ async function handleVote(interaction, dbrequest) {
     });
 
     const elapsed = performance.now() - start;
-    successEmbed.setAuthor({ name: 'Я это вывела за ' + elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
+    successEmbed.setAuthor({ name: 'Я это вывела за ' + elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
 
-    await interaction.reply({ embeds: [successEmbed], flags: discord.MessageFlags.Ephemeral })
+    await interaction.reply({ embeds: [successEmbed], flags: discord.MessageFlags.Ephemeral });
 
     const votingEmbed = EmbedBuilder.from(interaction.message.embeds[0]);
 
     votingEmbed.spliceFields(
-        0, 3,
+        1, 3,
         { name: 'За:', value: `${approve.length}`, inline: true },
         { name: 'Против:', value: `${refuse.length}`, inline: true },
         { name: 'Пропуск:', value: `${skipvotes.length}`, inline: true }
@@ -197,7 +185,7 @@ async function handleVote(interaction, dbrequest) {
     await interaction.message.edit({
         embeds: [votingEmbed]
     });
-    return skipvotes
+    return skipvotes;
 }
 
 module.exports = {
@@ -205,14 +193,16 @@ module.exports = {
     .addStringOption(option => option.setName('rule').setDescription('Choose rule').setRequired(true).addChoices(...choices))
     .addUserOption(option => option.setName('member').setDescription('Choose member').setRequired(true))
     .addIntegerOption(option => option.setName('time').setDescription('Choose time'))
+    .addStringOption(option => option.setName('comments').setDescription('Explanation of the punishment'))
     .addBooleanOption(option => option.setName('ban').setDescription('Ban?'))
     .addBooleanOption(option => option.setName('remrole').setDescription('Remove role?')),
     async execute(interaction) {
         const start1 = performance.now();
         if (interaction.member.roles.cache.has(modrole)) {
-            const time = interaction.options.getInteger('time') * 3600000;
+            const time = interaction.options.getInteger('time') * 3600000; // Я выебу родиона если он не сделает default время для конкретного правила.
             const member = String(interaction.options.getUser('member').id);
             const rule = interaction.options.getString('rule');
+            const reason = interaction.options.getString('comments');
             const ban = interaction.options.getBoolean('ban') ?? false;
             const removerole = interaction.options.getBoolean('remrole') ?? false;
 
@@ -225,7 +215,7 @@ module.exports = {
                     iconURL: interaction.client.user.displayAvatarURL()
                 });
                 const elapsed = performance.now() - start1;
-                errorEmbed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
+                errorEmbed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
 
                 await interaction.reply({ embeds: [errorEmbed], flags: discord.MessageFlags.Ephemeral });
                 return
@@ -241,7 +231,7 @@ module.exports = {
                 // Фотка Голяка Родиона
 
                 const elapsed = performance.now() - start1;
-                errorEmbed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
+                errorEmbed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
 
                 await interaction.reply({ embeds: [errorEmbed], flags: discord.MessageFlags.Ephemeral });
 
@@ -255,16 +245,32 @@ module.exports = {
 
             const row = new discord.ActionRowBuilder().addComponents(approvebutton, refusebutton, skiptimebutton);
 
-            const votingEmbed = new EmbedBuilder().setColor(0x2d2f20).setTitle('Голосование')
+            const votingEmbed = new EmbedBuilder().setColor(0x2d2f20).setTitle('Голосование');
 
-            votingEmbed.setDescription(`Мут **${memberObj.displayName} (@${memberObj.username})**\nНа **${formatTime(time)}** \nза **${rule}**.\nБан? : ${ban}\nСнятие? : ${removerole}\n\n`)
-            votingEmbed.setThumbnail(memberObj.displayAvatarURL())
+            votingEmbed.setThumbnail(memberObj.displayAvatarURL({size: 256}));
+
+            votingEmbed.setDescription("Началось голосование. Подробности Ниже.");
 
             votingEmbed.addFields(
+                {
+                    name: 'Подробности:',
+                    value: `Наказать: **<@${memberObj.id}> (@${memberObj.username})**
+                    Длительность: **${time? formatTime(time) : 'С кайфом не указал время.'}**
+                    Причина: **${rule}**.
+                    Комментарий: **${reason}**
+                    Бан: **${ban}**
+                    Снятие: **${removerole}**`
+                },
                 {name: 'За: ', value: '0', inline: true},
                 {name: 'Против: ', value: '0', inline: true},
                 {name: 'Пропуск: ', value: '0', inline: true},
-            )
+            );
+
+            // Родион заставил меня сделать все true/false/null, я не виноват простите.
+            //
+            //                     Комментарий: **${reason ? reason : 'Не указано'}**
+            //                     Бан: **${(ban? 'Да' : 'Нет')}**
+            //                     Снятие: **${(removerole? 'Да' : 'Нет')}**\n\n`
 
             votingEmbed.setTimestamp()
             votingEmbed.setFooter({
@@ -276,8 +282,12 @@ module.exports = {
             votingEmbed.setAuthor({ name: 'Я это вывела за ' + elapsed1.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
 
             await interaction.reply({
+                content: `<@&${modrole}>`,
                 embeds: [votingEmbed],
-                components: [row]
+                components: [row],
+                allowedMentions: {
+                    roles: [modrole]
+                }
             });
 
             const start2 = performance.now();
@@ -293,7 +303,7 @@ module.exports = {
             });
 
             const elapsed2 = performance.now() - start2;
-            successEmbed.setAuthor({ name: 'Я это вывела за ' + elapsed2.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
+            successEmbed.setAuthor({ name: 'Я это вывела за ' + elapsed2.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
 
             await interaction.followUp({
                 embeds: [successEmbed],
@@ -312,7 +322,7 @@ module.exports = {
                 iconURL: interaction.client.user.displayAvatarURL()
             });
             const elapsed = performance.now() - start;
-            errorEmbed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
+            errorEmbed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
 
             await interaction.reply({ embeds: [errorEmbed], flags: discord.MessageFlags.Ephemeral });
         }
