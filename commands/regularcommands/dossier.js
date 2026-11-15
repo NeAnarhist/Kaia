@@ -1,6 +1,7 @@
-const {SlashCommandBuilder, MessageFlags } = require("discord.js");
-const {embed_template} = require("../../embed_template"); // Шаблон Embed
+const {SlashCommandBuilder, MessageFlags, EmbedBuilder} = require("discord.js");
 const config = require("../../config.json"); // Импорт ID важных ролей из config
+
+const { formatTime } = require('../../modules/formatTime');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -10,14 +11,6 @@ module.exports = {
 
     async execute(interaction) {
         const start = performance.now(); // Измеряем старт
-
-        const formatTime = ms => {
-            const days = Math.floor(ms / 86_400_000);
-            const hours = Math.floor(ms / 3_600_000) % 24;
-            const minutes = Math.floor(ms / 60_000) % 60;
-
-            return `${days} дн. ${hours} ч. ${minutes} мин.`;
-        }; // Функция для форматирования времени. Используется в измерении времени нахождения на сервере.
 
         const user = interaction.options.getUser('участник') ?? interaction.user; // Получаем пользователя по Discord (При пустом пользователе указывается автор вызова)
         const member = interaction.options.getMember('участник') ?? interaction.member; // Получаем пользователя по Серверу (При пустом пользователе указывается автор вызова)
@@ -47,19 +40,20 @@ module.exports = {
 
         const elapsed = performance.now() - start; // Получаем конец
 
-        const embed = new embed_template(
-            "Досье | " + member.displayName + ' (@' + user.username + ')',
-            ("**Основные Роли:**  " + important_roles + '\n\n**Второстепенные Роли:**  ' + secondary_roles),
-            { name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() },
-            user.avatarURL({ size: 2048 }),
-            { name: 'Время на сервере: ', value: formatTime(Date.now() - joinedAt.getTime()) },
-            null,
-            {
+        const embed = new EmbedBuilder()
+            .setColor(0x2d2f20)
+            .setTitle("Досье | " + member.displayName + ' (@' + user.username + ')')
+            .setDescription("**Основные Роли:**  " + important_roles + '\n\n**Второстепенные Роли:**  ' + secondary_roles)
+            .setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
+            .setThumbnail(user.avatarURL({ size: 2048 }))
+            .addFields({ name: 'Время на сервере: ', value: formatTime(Date.now() - joinedAt.getTime()) })
+            .setImage(null)
+            .setTimestamp()
+            .setFooter({
                 text: 'Kaia | Досье',
                 iconURL: interaction.client.user.displayAvatarURL()
-            }
-        ) // Инициализация Embed по шаблону
+        });
 
-        await interaction.reply( { embeds: [embed.get()], flags: MessageFlags.Ephemeral } );
+        await interaction.reply( { embeds: [embed], flags: MessageFlags.Ephemeral } );
     },
 }

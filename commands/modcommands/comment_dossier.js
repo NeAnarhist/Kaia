@@ -1,10 +1,9 @@
 const {SlashCommandBuilder, InteractionContextType, MessageFlags } = require("discord.js");
-const {embed_template} = require("../../embed_template");
 
 module.exports = {
 
     data: new SlashCommandBuilder()
-        .setName('досье')
+        .setName('pizda')
         .setDescription('Просмотр досье участника.')
         .addUserOption((option) => option.setName('участник').setDescription('досье указанного участника').setRequired(false)),
 
