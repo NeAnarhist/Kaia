@@ -8,6 +8,7 @@ const dbendvoting = db.prepare(`DELETE FROM voting_table WHERE votemesid = ?`);
 const getvotingtable = db.prepare(`SELECT * FROM voting_table WHERE votemesid = ?`)
 const choices = Object.keys(rules).map(key => ( { name: key, value: key } ));
 const timers = new Map();
+const finalizing = new Set();
 
 // гига sql запросы
 const updateskipvote = db.prepare(`
@@ -80,38 +81,50 @@ const updaterefuse = db.prepare(`
 
 // Функции
 async function finishvoting(message) {
-    const row = getvotingtable.get(message.id);
-    if (!row) return
-    const punishment = JSON.parse(row.punishment);
-    const memberid = getvotingtable.get(message.id).targetuser;
+    const votingtable = getvotingtable.get(message.id);
+    if (!votingtable || finalizing.has(message.id)) return
+    finalizing.add(message.id);
+    const punishment = JSON.parse(votingtable.punishment);
+    const memberid = votingtable.targetuser;
     const member = await message.guild.members.fetch(memberid).catch(() => null);
-
-    if (punishment.ban) {
-        await message.guild.members.ban(memberid, { reason: 'Наказан комиссарами' });
-        await message.delete().catch(() => null);
-        dbendvoting.run(message.id);
-        timers.delete(message.id);
-        return
+    const approve = JSON.parse(votingtable.approve);
+    
+    if (approve.length === 3) {
+        if (punishment.ban) {
+            try {await message.guild.members.ban(memberid, { reason: 'Наказан комиссарами' });
+            } catch (error) { console.error('Бан не выдан, возможно пользователь покинул сервер:', error) }
+            
+            await message.delete().catch(() => null);
+            dbendvoting.run(message.id);
+            timers.delete(message.id);
+            finalizing.delete(message.id);
+            return
+        }
+        if (member) {
+        if (punishment.mute) {
+            try {
+                await member.timeout(punishment.mute, "Тестовая причина");
+            } catch (error) { console.error('Таймаут не выдан, возможно пользователь покинул сервер:', error) }
+        }
+        if (punishment.removerole) {
+            try {
+                await member.roles.remove(memberrole, 'Роль забрана по решению комиссаров');
+                await member.roles.add(banditrole, 'Роль выдана ро решению комиссаров');
+            } catch (error) { console.error('Роль не убрана, возможно пользователь покинул сервер.' , error) }
+        }
     }
-    if (punishment.mute) {
-        try {
-            await member.timeout(punishment.mute, "Тестовая причина");
-        } catch (error) { console.error('Таймаут не выдан, возможно пользователь покинул сервер:', error) }
-    }
-    if (punishment.removerole) {
-        try {
-            await member.roles.remove(memberrole, 'Роль забрана по решению комиссаров');
-            await member.roles.add(banditrole, 'Роль выдана ро решению комиссаров');
-        } catch (error) { console.error('Роль не убрана, возможно пользователь покинул сервер.' , error) }
-    }
+}
     await message.delete().catch(() => null);
     dbendvoting.run(message.id);
     timers.delete(message.id);
+    finalizing.delete(message.id);
 }
 
 async function handleVote(interaction, dbrequest) {
-    if (!getvotingtable.get(interaction.message.id)) {interaction.reply({ content: 'Голосование завершено.', flags: discord.MessageFlags.Ephemeral });
-        return
+    if (!getvotingtable.get(interaction.message.id)) { await interaction.reply({ content: 'Голосование завершено.', flags: discord.MessageFlags.Ephemeral });
+        return null;
+    } else if (!interaction.member.roles.cache.has(modrole)) { await interaction.reply({ content: 'Вы не комиссар.', flags: discord.MessageFlags.Ephemeral });
+    return null;
 }
     const user = interaction.user;
 
@@ -142,7 +155,7 @@ module.exports = {
             const removerole = interaction.options.getBoolean('remrole') ?? false;
             
             if (rules[rule].mute < time || rules[rule].ban != ban && rules[rule].ban === false || rules[rule].serious != removerole && rules[rule].serious === false) {
-                interaction.reply({ content: 'Несоразмерное наказание.', flags: discord.MessageFlags.Ephemeral });
+                await interaction.reply({ content: 'Несоразмерное наказание.', flags: discord.MessageFlags.Ephemeral });
                 return
             }
             
@@ -165,15 +178,17 @@ module.exports = {
                 content: 'Голосование создано.',
                 flags: discord.MessageFlags.Ephemeral
             });
-            timers.set(message.id , setTimeout(finishvoting, 10000, message));
-    } else interaction.reply({ content: 'Вы не комиссар.', flags: discord.MessageFlags.Ephemeral });
+            timers.set(message.id, setTimeout(() => {
+                finishvoting(message).catch(console.error);
+            }, 10000));
+        } else interaction.reply({ content: 'Вы не комиссар.', flags: discord.MessageFlags.Ephemeral });
 },
     approveExecute: async (interaction) => await handleVote(interaction, updateapprove),
     refuseExecute: async (interaction) => await handleVote(interaction, updaterefuse),
     skipExecute: async (interaction) => {
         
         const skipvotes = await handleVote(interaction, updateskipvote);
-        if (skipvotes.length === 3) {
+        if (skipvotes?.length === 3) {
             const timer = timers.get(interaction.message.id);
             clearTimeout(timer);
             finishvoting(interaction.message).catch(() => null);
