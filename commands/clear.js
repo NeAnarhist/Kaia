@@ -26,8 +26,11 @@ module.exports = {
 
         if (target) {
             const messages = (await interaction.channel.messages.fetch({ limit: 100 })).filter(msg => msg.author.id === target.id);
-            const deleted = await interaction.channel.bulkDelete(messages, true);
-            return interaction.reply(`Successfully deleted ${deleted.size} messages from ${target.tag}!`);
+            for (const message of messages.values()) {
+                if (amount <= 0) break;
+                await message.delete();
+                amount--;
+            }
         }
 
         const deleted = await interaction.channel.bulkDelete(amount, true);
