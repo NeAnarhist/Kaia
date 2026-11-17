@@ -135,7 +135,7 @@ async function handleVote(interaction, dbrequest) {
             iconURL: interaction.client.user.displayAvatarURL()
         });
         const elapsed = performance.now() - start;
-        successEmbed.setAuthor({ name: 'Я это вывела за ' + elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
+        successEmbed.setAuthor({ name: 'Задержка вывода ' + elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
 
         await interaction.reply({ embeds: [successEmbed], flags: discord.MessageFlags.Ephemeral });
         return null;
@@ -148,7 +148,7 @@ async function handleVote(interaction, dbrequest) {
             iconURL: interaction.client.user.displayAvatarURL()
         });
         const elapsed = performance.now() - start;
-        errorEmbed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
+        errorEmbed.setAuthor({ name: 'Задержка вывода '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
 
         await interaction.reply({ embeds: [errorEmbed], flags: discord.MessageFlags.Ephemeral });
         return null;
@@ -169,7 +169,7 @@ async function handleVote(interaction, dbrequest) {
     });
 
     const elapsed = performance.now() - start;
-    successEmbed.setAuthor({ name: 'Я это вывела за ' + elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
+    successEmbed.setAuthor({ name: 'Задержка вывода ' + elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
 
     await interaction.reply({ embeds: [successEmbed], flags: discord.MessageFlags.Ephemeral });
 
@@ -209,13 +209,13 @@ module.exports = {
             const memberObj = interaction.options.getUser('member');
 
             if (rules[rule].mute < time || rules[rule].ban != ban && rules[rule].ban === false || rules[rule].serious != removerole && rules[rule].serious === false) {
-                errorEmbed.setTitle('Ашибачка').setDescription('Несоразмерное наказание. (Подсказка для даунов: прочитайте правила.)').setTimestamp()
+                errorEmbed.setTitle('Ошибка').setDescription('Несоразмерное наказание.').setTimestamp()
                     .setFooter({
                     text: 'Kaia | Голосование',
                     iconURL: interaction.client.user.displayAvatarURL()
                 });
                 const elapsed = performance.now() - start1;
-                errorEmbed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
+                errorEmbed.setAuthor({ name: 'Задержка вывода '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
 
                 await interaction.reply({ embeds: [errorEmbed], flags: discord.MessageFlags.Ephemeral });
                 return
@@ -231,7 +231,7 @@ module.exports = {
                 // Фотка Голяка Родиона
 
                 const elapsed = performance.now() - start1;
-                errorEmbed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
+                errorEmbed.setAuthor({ name: 'Задержка вывода '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
 
                 await interaction.reply({ embeds: [errorEmbed], flags: discord.MessageFlags.Ephemeral });
 
@@ -255,7 +255,7 @@ module.exports = {
                 {
                     name: 'Подробности:',
                     value: `Наказать: **<@${memberObj.id}> (@${memberObj.username})**
-                    Длительность: **${time? formatTime(time) : 'С кайфом не указал время.'}**
+                    Длительность: **${time? formatTime(time) : 'Отсутсвует'}**
                     Причина: **${rule}**.
                     Комментарий: **${reason}**
                     Бан: **${ban}**
@@ -279,7 +279,7 @@ module.exports = {
             });
 
             const elapsed1 = performance.now() - start1;
-            votingEmbed.setAuthor({ name: 'Я это вывела за ' + elapsed1.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
+            votingEmbed.setAuthor({ name: 'Задержка вывода ' + elapsed1.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
 
             await interaction.reply({
                 content: `<@&${modrole}>`,
@@ -296,14 +296,14 @@ module.exports = {
             const punishment = JSON.stringify({ mute: time, ban: ban, removerole: removerole });
             dbstartvoting.run(message.id, member, punishment);
 
-            successEmbed.setTitle('Вуаля!').setDescription('Голосование создано.').setTimestamp()
+            successEmbed.setTitle('Готово!').setDescription('Голосование создано.').setTimestamp()
                 .setFooter({
                 text: 'Kaia | Голосование',
                 iconURL: interaction.client.user.displayAvatarURL()
             });
 
             const elapsed2 = performance.now() - start2;
-            successEmbed.setAuthor({ name: 'Я это вывела за ' + elapsed2.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
+            successEmbed.setAuthor({ name: 'Задержка вывода ' + elapsed2.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
 
             await interaction.followUp({
                 embeds: [successEmbed],
@@ -322,7 +322,7 @@ module.exports = {
                 iconURL: interaction.client.user.displayAvatarURL()
             });
             const elapsed = performance.now() - start;
-            errorEmbed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
+            errorEmbed.setAuthor({ name: 'Задержка вывода '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
 
             await interaction.reply({ embeds: [errorEmbed], flags: discord.MessageFlags.Ephemeral });
         }
