@@ -17,23 +17,24 @@ module.exports = {
             .setRequired(false)),
 
     async execute(interaction) {
-        const amount = interaction.options.getInteger('amount');
+        let amount = interaction.options.getInteger('amount');
         const target = interaction.options.getUser('user');
 
         if (!interaction.member.roles.cache.has(modrole)) {
-            return interaction.reply({ content: 'You do not have permission to use this command.', ephemeral: true });
+            return interaction.reply({ content: 'У вас нет прав', ephemeral: true });
         }
 
-        if (target) {
+        if (target) { // Если все таки указали челабеса то используется этот метод удаления сообщений
             const messages = (await interaction.channel.messages.fetch({ limit: 100 })).filter(msg => msg.author.id === target.id);
             for (const message of messages.values()) {
                 if (amount <= 0) break;
                 await message.delete();
                 amount--;
             }
+        } // ну и если не указали жертву то используется более быстрый метод, НООО не видит сообщение старше 14 дней
+        if (!target) {
+            let deleted = await interaction.channel.bulkDelete(amount, true);
+            return interaction.reply(`Успешно удалила ${deleted.size} сообщений`);
         }
-
-        const deleted = await interaction.channel.bulkDelete(amount, true);
-        return interaction.reply(`Successfully deleted ${deleted.size} messages!`);
     }
-};
+}
