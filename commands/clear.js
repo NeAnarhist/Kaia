@@ -13,7 +13,7 @@ module.exports = {
             .setMaxValue(100))
         .addUserOption((option) => option
             .setName('user')
-            .setDescription('churka to clear')
+            .setDescription('user to clear')
             .setRequired(false)),
 
     async execute(interaction) {
