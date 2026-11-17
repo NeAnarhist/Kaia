@@ -1,6 +1,6 @@
 const { db } = require('../../database/dbinit.js')
 const discord = require('discord.js');
-const { rules, modrole, banditrole, memberrole, owner_id } = require('../../config.json');
+const { rules, modrole, banditrole, memberrole, owner_id, guildid } = require('../../config.json');
 
 // переменные
 const dbstartvoting = db.prepare(`INSERT INTO voting_table (votemesid, targetuser, punishment) VALUES (?, ?, ?)`);
@@ -80,7 +80,7 @@ const updaterefuse = db.prepare(`
 `)
 
 // Функции
-async function finishvoting(message) {
+async function finishvoting(message, client) {
     const votingtable = getvotingtable.get(message.id);
     if (!votingtable || finalizing.has(message.id)) return
     finalizing.add(message.id);
@@ -88,8 +88,10 @@ async function finishvoting(message) {
     const memberid = votingtable.targetuser;
     const member = await message.guild.members.fetch(memberid).catch(() => null);
     const approve = JSON.parse(votingtable.approve);
-    
-    if (approve.length === 3) {
+    const guild = client.guilds.cache.get(guildid);
+    const moderatorRole = guild.roles.cache.get(modrole)
+
+    if (approve.length === moderatorRole.members.size) {
         if (punishment.ban) {
             try {await message.guild.members.ban(memberid, { reason: 'Наказан комиссарами' });
             } catch (error) { console.error('Бан не выдан, возможно пользователь покинул сервер:', error) }
@@ -146,7 +148,7 @@ module.exports = {
     .addIntegerOption(option => option.setName('time').setDescription('Choose time'))
     .addBooleanOption(option => option.setName('ban').setDescription('Ban?'))
     .addBooleanOption(option => option.setName('remrole').setDescription('Remove role?')),
-    async execute(interaction) {
+    async execute(interaction, client) {
         if (interaction.member.roles.cache.has(modrole)) {
             const time = interaction.options.getInteger('time') * 3600000;
             const member = String(interaction.options.getUser('member').id);
@@ -182,19 +184,19 @@ module.exports = {
                 flags: discord.MessageFlags.Ephemeral
             });
             timers.set(message.id, setTimeout(() => {
-                finishvoting(message).catch(console.error);
+                finishvoting(message, client).catch(console.error);
             }, 86400000));
         } else interaction.reply({ content: 'Вы не комиссар.', flags: discord.MessageFlags.Ephemeral });
 },
     approveExecute: async (interaction) => await handleVote(interaction, updateapprove),
     refuseExecute: async (interaction) => await handleVote(interaction, updaterefuse),
-    skipExecute: async (interaction) => {
+    skipExecute: async (interaction, client) => {
         
         const skipvotes = await handleVote(interaction, updateskipvote);
         if (skipvotes?.length === 3) {
             const timer = timers.get(interaction.message.id);
             clearTimeout(timer);
-            finishvoting(interaction.message).catch(() => null);
+            finishvoting(interaction.message, client).catch(() => null);
             timers.delete(interaction.message.id);
             }
     }

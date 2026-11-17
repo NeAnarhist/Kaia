@@ -35,14 +35,14 @@ async function executeCommand(interaction) {
         const command = client.commands.get(interaction.commandName);
         if (!command) return;
 
-        await command.execute(interaction);
+        await command.execute(interaction, client);
     }
     if (interaction.isButton()) { // тригер кнопок
         const doublestring = interaction.customId.split(':');
         const command = client.commands.get(doublestring[0]);
         const buttonname = doublestring[1];
 
-        await command[`${buttonname}Execute`](interaction);
+        await command[`${buttonname}Execute`](interaction, client);
     } 
 }
 
