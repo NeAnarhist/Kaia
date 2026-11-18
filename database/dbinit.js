@@ -7,8 +7,8 @@ const db = new Database('./database/kaia.db');
 function initial_database() { 
     db.pragma('foreign_keys = ON')
     db.exec(`CREATE TABLE IF NOT EXISTS user_general (
-        id INTEGER PRIMARY KEY,
-        status INTEGER DEFAULT 0 CHECK (status IN (1, 0)),
+        id TEXT PRIMARY KEY,
+        role_status TEXT DEFAULT '[]',
         login_time INTEGER NOT NULL,
         general_dossier TEXT
         );

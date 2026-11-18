@@ -5,7 +5,7 @@ const { rules, modrole, banditrole, memberrole, owner_id, guildid } = require('.
 // переменные
 const dbstartvoting = db.prepare(`INSERT INTO voting_table (votemesid, targetuser, punishment) VALUES (?, ?, ?)`);
 const dbendvoting = db.prepare(`DELETE FROM voting_table WHERE votemesid = ?`);
-const getvotingtable = db.prepare(`SELECT * FROM voting_table WHERE votemesid = ?`)
+const getvotingtable = db.prepare(`SELECT * FROM voting_table WHERE votemesid = ?`);
 const choices = Object.keys(rules).map(key => ( { name: key, value: key } ));
 const timers = new Map();
 const finalizing = new Set();
@@ -27,7 +27,7 @@ const updateskipvote = db.prepare(`
         FROM json_each(skipvote)
     ) END
     WHERE votemesid = @messageId
-`)
+`);
 const updateapprove = db.prepare(`
     UPDATE voting_table
     SET approve = CASE 
@@ -52,7 +52,7 @@ const updateapprove = db.prepare(`
     ) ELSE refuse
     END
     WHERE votemesid = @messageId
-`)
+`);
 const updaterefuse = db.prepare(`
     UPDATE voting_table
     SET refuse = CASE 
@@ -77,7 +77,21 @@ const updaterefuse = db.prepare(`
     ) ELSE approve
     END
     WHERE votemesid = @messageId
-`)
+`);
+const dbsetrole = db.prepare(`
+    UPDATE user_general
+    SET role_status = CASE 
+    WHEN EXISTS (
+        SELECT 1
+        FROM json_each(role_status)
+        WHERE value = @roleId
+    ) THEN role_status
+    ELSE (
+        SELECT json_insert(json_group_array(value), '$[#]', @roleId)
+        FROM json_each(role_status)
+    ) END
+    WHERE id = @userId
+`);
 
 // Функции
 async function finishvoting(message, client) {
@@ -89,7 +103,7 @@ async function finishvoting(message, client) {
     const member = await message.guild.members.fetch(memberid).catch(() => null);
     const approve = JSON.parse(votingtable.approve);
     const guild = client.guilds.cache.get(guildid);
-    const moderatorRole = guild.roles.cache.get(modrole)
+    const moderatorRole = guild.roles.cache.get(modrole);
 
     if (approve.length === moderatorRole.members.size) {
         if (punishment.ban) {
@@ -112,6 +126,7 @@ async function finishvoting(message, client) {
             try {
                 await member.roles.remove(memberrole, 'Роль забрана по решению комиссаров');
                 await member.roles.add(banditrole, 'Роль выдана ро решению комиссаров');
+                dbsetrole.run({ roleId: banditrole, userId: memberid });
             } catch (error) { console.error('Роль не убрана, возможно пользователь покинул сервер.' , error) }
         }
     }
@@ -146,17 +161,16 @@ module.exports = {
     .addStringOption(option => option.setName('rule').setDescription('Choose rule').setRequired(true).addChoices(...choices))
     .addUserOption(option => option.setName('member').setDescription('Choose member').setRequired(true))
     .addIntegerOption(option => option.setName('time').setDescription('Choose time'))
-    .addBooleanOption(option => option.setName('ban').setDescription('Ban?'))
-    .addBooleanOption(option => option.setName('remrole').setDescription('Remove role?')),
+    .addBooleanOption(option => option.setName('ban').setDescription('Ban?')),
     async execute(interaction, client) {
         if (interaction.member.roles.cache.has(modrole)) {
             const time = interaction.options.getInteger('time') * 3600000;
             const member = String(interaction.options.getUser('member').id);
             const rule = interaction.options.getString('rule');
             const ban = interaction.options.getBoolean('ban') ?? false;
-            const removerole = interaction.options.getBoolean('remrole') ?? false;
+            const removerole = rules[rule].serious;
             
-            if (rules[rule].mute < time || rules[rule].ban != ban && rules[rule].ban === false || rules[rule].serious != removerole && rules[rule].serious === false) {
+            if (rules[rule].mute < time || rules[rule].ban != ban && rules[rule].ban === false) {
                 await interaction.reply({ content: 'Несоразмерное наказание.', flags: discord.MessageFlags.Ephemeral });
                 return
             } else if (member === owner_id) {
