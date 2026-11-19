@@ -1,79 +1,9 @@
 const { db } = require('../../../database/dbinit.js')
 const discord = require('discord.js');
 const { rules, modrole, banditrole, memberrole, owner_id, guildid } = require('../../../config.json');
-const { finishvoting, handleVote, timers } = require('./processing.js')
+const { finishvoting, handleVote, timers, dbstartvoting, updateapprove, updaterefuse, updateskipvote } = require('./processing.js')
 // переменные
-const dbstartvoting = db.prepare(`INSERT INTO mod_voting_table (votemesid, targetuser, mod_action) VALUES (?, ?, ?)`);
 const choices = Object.keys(rules).map(key => ( { name: key, value: key } ));
-
-// гига sql запросы
-const updateskipvote = db.prepare(`
-    UPDATE mod_voting_table
-    SET skipvote = CASE 
-    WHEN EXISTS (
-        SELECT 1
-        FROM json_each(skipvote)
-        WHERE value = @userId
-    ) THEN (
-        SELECT json_group_array(value)
-        FROM json_each(skipvote)
-        WHERE value != @userId
-    ) ELSE (
-        SELECT json_insert(json_group_array(value), '$[#]', @userId)
-        FROM json_each(skipvote)
-    ) END
-    WHERE votemesid = @messageId
-`);
-const updateapprove = db.prepare(`
-    UPDATE mod_voting_table
-    SET approve = CASE 
-    WHEN NOT EXISTS (
-        SELECT 1
-        FROM json_each(approve)
-        WHERE value = @userId
-    ) THEN (
-        SELECT json_insert(json_group_array(value), '$[#]', @userId)
-        FROM json_each(approve)
-    ) ELSE approve
-    END,
-    refuse = CASE
-    WHEN NOT EXISTS (
-        SELECT 1
-        FROM json_each(approve)
-        WHERE value = @userId
-    ) THEN (
-        SELECT json_group_array(value)
-        FROM json_each(refuse)
-        WHERE value != @userId
-    ) ELSE refuse
-    END
-    WHERE votemesid = @messageId
-`);
-const updaterefuse = db.prepare(`
-    UPDATE mod_voting_table
-    SET refuse = CASE 
-    WHEN NOT EXISTS (
-        SELECT 1
-        FROM json_each(refuse)
-        WHERE value = @userId
-    ) THEN (
-        SELECT json_insert(json_group_array(value), '$[#]', @userId)
-        FROM json_each(refuse)
-    ) ELSE refuse
-    END,
-    approve = CASE
-    WHEN NOT EXISTS (
-        SELECT 1
-        FROM json_each(refuse)
-        WHERE value = @userId
-    ) THEN (
-        SELECT json_group_array(value)
-        FROM json_each(approve)
-        WHERE value != @userId
-    ) ELSE approve
-    END
-    WHERE votemesid = @messageId
-`);
 
 module.exports = {
     data: new discord.SlashCommandBuilder().setName('mutevote').setDescription('Voting on the punishment of a server member.')

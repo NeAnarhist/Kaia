@@ -6,13 +6,14 @@ const { modrole, banditrole, memberrole, guildid } = require('../../../config.js
 // переменные
 const dbendvoting = db.prepare(`DELETE FROM mod_voting_table WHERE votemesid = ?`);
 const getvotingtable = db.prepare(`SELECT * FROM mod_voting_table WHERE votemesid = ?`);
+const dbstartvoting = db.prepare(`INSERT INTO mod_voting_table (votemesid, targetuser, mod_action) VALUES (?, ?, ?)`);
 const timers = new Map();
 const finalizing = new Set();
 
 // гига sql запросы
 const dbsetrole = db.prepare(`
     UPDATE user_general
-    SET role_status = CASE 
+    SET role_status = CASE
     WHEN EXISTS (
         SELECT 1
         FROM json_each(role_status)
@@ -24,6 +25,82 @@ const dbsetrole = db.prepare(`
     ) END
     WHERE id = @userId
 `);
+const updateskipvote = db.prepare(`
+    UPDATE mod_voting_table
+    SET skipvote = CASE 
+    WHEN EXISTS (
+        SELECT 1
+        FROM json_each(skipvote)
+        WHERE value = @userId
+    ) THEN (
+        SELECT json_group_array(value)
+        FROM json_each(skipvote)
+        WHERE value != @userId
+    ) ELSE (
+        SELECT json_insert(json_group_array(value), '$[#]', @userId)
+        FROM json_each(skipvote)
+    ) END
+    WHERE votemesid = @messageId
+`);
+const updateapprove = db.prepare(`
+    UPDATE mod_voting_table
+    SET approve = CASE 
+    WHEN NOT EXISTS (
+        SELECT 1
+        FROM json_each(approve)
+        WHERE value = @userId
+    ) THEN (
+        SELECT json_insert(json_group_array(value), '$[#]', @userId)
+        FROM json_each(approve)
+    ) ELSE approve
+    END,
+    refuse = CASE
+    WHEN NOT EXISTS (
+        SELECT 1
+        FROM json_each(approve)
+        WHERE value = @userId
+    ) THEN (
+        SELECT json_group_array(value)
+        FROM json_each(refuse)
+        WHERE value != @userId
+    ) ELSE refuse
+    END
+    WHERE votemesid = @messageId
+`);
+const updaterefuse = db.prepare(`
+    UPDATE mod_voting_table
+    SET refuse = CASE 
+    WHEN NOT EXISTS (
+        SELECT 1
+        FROM json_each(refuse)
+        WHERE value = @userId
+    ) THEN (
+        SELECT json_insert(json_group_array(value), '$[#]', @userId)
+        FROM json_each(refuse)
+    ) ELSE refuse
+    END,
+    approve = CASE
+    WHEN NOT EXISTS (
+        SELECT 1
+        FROM json_each(refuse)
+        WHERE value = @userId
+    ) THEN (
+        SELECT json_group_array(value)
+        FROM json_each(approve)
+        WHERE value != @userId
+    ) ELSE approve
+    END
+    WHERE votemesid = @messageId
+`);
+const dbremovebanditrole = db.prepare(`
+    UPDATE user_general
+    SET role_status = (
+        SELECT json_group_array(value)
+        FROM json_each(role_status)
+        WHERE value != @roleId
+    )
+    WHERE id = @userId
+`) 
 
 // функции
 async function finishvoting(message, client) {
@@ -39,7 +116,7 @@ async function finishvoting(message, client) {
 
     if (approve.length === moderatorRole.members.size) {
         if (modaction.ban) {
-            try {await message.guild.members.ban(memberid, { reason: 'Наказан комиссарами' });
+            try { await message.guild.members.ban(memberid, { reason: 'Наказан комиссарами' });
             } catch (error) { console.error('Бан не выдан, возможно пользователь покинул сервер:', error) }
             
             await message.delete().catch(() => null);
@@ -49,18 +126,35 @@ async function finishvoting(message, client) {
             return
         }
         if (member) {
-        if (modaction.mute) {
-            try {
-                await member.timeout(modaction.mute, "Тестовая причина");
-            } catch (error) { console.error('Таймаут не выдан, возможно пользователь покинул сервер:', error) }
-        }
-        if (modaction.removerole) {
-            try {
-                await member.roles.remove(memberrole, 'Роль забрана по решению комиссаров');
-                await member.roles.add(banditrole, 'Роль выдана ро решению комиссаров');
-                dbsetrole.run({ roleId: banditrole, userId: memberid });
-            } catch (error) { console.error('Роль не убрана, возможно пользователь покинул сервер.' , error) }
-        }
+            if (modaction.amnesty) {
+                try {
+                    if (modaction.amnesty.full) {
+                        await member.roles.add(memberrole, 'Роль выдана по решению комиссаров');
+                        await member.roles.remove(banditrole, 'Роль забрана ро решению комиссаров');
+                        dbremovebanditrole.run({ roleId: banditrole, userId: memberid });
+                    }
+                    await member.timeout(null, 'Амнистия: таймаут снят');
+                    await guild.members.unban(memberid, 'Амнистия').catch(() => null);
+                    
+                    await message.delete().catch(() => null);
+                    dbendvoting.run(message.id);
+                    timers.delete(message.id);
+                    finalizing.delete(message.id);
+                    return
+                } catch (error) { console.error('Амнистия не прошла, возможно пользователь покинул сервер.' , error) }
+            }
+            if (modaction.mute) {
+                try {
+                    await member.timeout(modaction.mute, "Тестовая причина");
+                } catch (error) { console.error('Таймаут не выдан, возможно пользователь покинул сервер:', error) }
+            }
+            if (modaction.removerole) {
+                try {
+                    await member.roles.remove(memberrole, 'Роль забрана по решению комиссаров');
+                    await member.roles.add(banditrole, 'Роль выдана ро решению комиссаров');
+                    dbsetrole.run({ roleId: banditrole, userId: memberid });
+                } catch (error) { console.error('Роль не убрана, возможно пользователь покинул сервер.' , error) }
+            }
     }
 }
     await message.delete().catch(() => null);
@@ -91,5 +185,9 @@ async function handleVote(interaction, dbrequest) {
 module.exports = {
     finishvoting,
     handleVote,
-    timers
+    timers,
+    dbstartvoting,
+    updateapprove,
+    updaterefuse,
+    updateskipvote
 }
