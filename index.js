@@ -29,8 +29,11 @@ function reg_command(dir) {
                 reg_command(path.join(dir, file.name));
                 continue;
             }
-            const command = require(path.join(dir, file.name));
-            client.commands.set(command.data.name, command);
+
+            if (file.isFile() && path.extname(file.name) === '.js') {
+                const fileObj = require(path.join(dir, file.name));
+                if ('data' in fileObj) client.commands.set(fileObj.data.name, fileObj);
+            }
         }
     }
 // Секция тригера слеш команда

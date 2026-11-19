@@ -1,18 +1,14 @@
-const { db } = require('../../database/dbinit.js')
+const { db } = require('../../../database/dbinit.js')
 const discord = require('discord.js');
-const { rules, modrole, banditrole, memberrole, owner_id, guildid } = require('../../config.json');
-
+const { rules, modrole, banditrole, memberrole, owner_id, guildid } = require('../../../config.json');
+const { finishvoting, handleVote, timers } = require('./processing.js')
 // переменные
-const dbstartvoting = db.prepare(`INSERT INTO voting_table (votemesid, targetuser, punishment) VALUES (?, ?, ?)`);
-const dbendvoting = db.prepare(`DELETE FROM voting_table WHERE votemesid = ?`);
-const getvotingtable = db.prepare(`SELECT * FROM voting_table WHERE votemesid = ?`);
+const dbstartvoting = db.prepare(`INSERT INTO mod_voting_table (votemesid, targetuser, mod_action) VALUES (?, ?, ?)`);
 const choices = Object.keys(rules).map(key => ( { name: key, value: key } ));
-const timers = new Map();
-const finalizing = new Set();
 
 // гига sql запросы
 const updateskipvote = db.prepare(`
-    UPDATE voting_table
+    UPDATE mod_voting_table
     SET skipvote = CASE 
     WHEN EXISTS (
         SELECT 1
@@ -29,7 +25,7 @@ const updateskipvote = db.prepare(`
     WHERE votemesid = @messageId
 `);
 const updateapprove = db.prepare(`
-    UPDATE voting_table
+    UPDATE mod_voting_table
     SET approve = CASE 
     WHEN NOT EXISTS (
         SELECT 1
@@ -54,7 +50,7 @@ const updateapprove = db.prepare(`
     WHERE votemesid = @messageId
 `);
 const updaterefuse = db.prepare(`
-    UPDATE voting_table
+    UPDATE mod_voting_table
     SET refuse = CASE 
     WHEN NOT EXISTS (
         SELECT 1
@@ -78,83 +74,6 @@ const updaterefuse = db.prepare(`
     END
     WHERE votemesid = @messageId
 `);
-const dbsetrole = db.prepare(`
-    UPDATE user_general
-    SET role_status = CASE 
-    WHEN EXISTS (
-        SELECT 1
-        FROM json_each(role_status)
-        WHERE value = @roleId
-    ) THEN role_status
-    ELSE (
-        SELECT json_insert(json_group_array(value), '$[#]', @roleId)
-        FROM json_each(role_status)
-    ) END
-    WHERE id = @userId
-`);
-
-// Функции
-async function finishvoting(message, client) {
-    const votingtable = getvotingtable.get(message.id);
-    if (!votingtable || finalizing.has(message.id)) return
-    finalizing.add(message.id);
-    const punishment = JSON.parse(votingtable.punishment);
-    const memberid = votingtable.targetuser;
-    const member = await message.guild.members.fetch(memberid).catch(() => null);
-    const approve = JSON.parse(votingtable.approve);
-    const guild = client.guilds.cache.get(guildid);
-    const moderatorRole = guild.roles.cache.get(modrole);
-
-    if (approve.length === moderatorRole.members.size) {
-        if (punishment.ban) {
-            try {await message.guild.members.ban(memberid, { reason: 'Наказан комиссарами' });
-            } catch (error) { console.error('Бан не выдан, возможно пользователь покинул сервер:', error) }
-            
-            await message.delete().catch(() => null);
-            dbendvoting.run(message.id);
-            timers.delete(message.id);
-            finalizing.delete(message.id);
-            return
-        }
-        if (member) {
-        if (punishment.mute) {
-            try {
-                await member.timeout(punishment.mute, "Тестовая причина");
-            } catch (error) { console.error('Таймаут не выдан, возможно пользователь покинул сервер:', error) }
-        }
-        if (punishment.removerole) {
-            try {
-                await member.roles.remove(memberrole, 'Роль забрана по решению комиссаров');
-                await member.roles.add(banditrole, 'Роль выдана ро решению комиссаров');
-                dbsetrole.run({ roleId: banditrole, userId: memberid });
-            } catch (error) { console.error('Роль не убрана, возможно пользователь покинул сервер.' , error) }
-        }
-    }
-}
-    await message.delete().catch(() => null);
-    dbendvoting.run(message.id);
-    timers.delete(message.id);
-    finalizing.delete(message.id);
-}
-
-async function handleVote(interaction, dbrequest) {
-    if (!getvotingtable.get(interaction.message.id)) { await interaction.reply({ content: 'Голосование завершено.', flags: discord.MessageFlags.Ephemeral });
-        return null;
-    } else if (!interaction.member.roles.cache.has(modrole)) { await interaction.reply({ content: 'Вы не комиссар.', flags: discord.MessageFlags.Ephemeral });
-    return null;
-}
-    const user = interaction.user;
-
-    dbrequest.run({ userId: user.id, messageId: interaction.message.id });
-    const votingtable = getvotingtable.get(interaction.message.id);
-    const skipvotes = JSON.parse(votingtable.skipvote);
-    const approve = JSON.parse(votingtable.approve);
-    const refuse = JSON.parse(votingtable.refuse);
-
-    await interaction.reply({ content: 'Ваш голос учтен.', flags: discord.MessageFlags.Ephemeral })
-    await interaction.message.edit({ content: `Голосов за: ${approve.length} Голосов против: ${refuse.length} Голосов за пропуск: ${skipvotes.length}`})
-    return skipvotes
-}
 
 module.exports = {
     data: new discord.SlashCommandBuilder().setName('mutevote').setDescription('Voting on the punishment of a server member.')
@@ -190,8 +109,8 @@ module.exports = {
             });
 
             const message = await interaction.fetchReply();
-            const punishment = JSON.stringify({ mute: time, ban: ban, removerole: removerole });
-            dbstartvoting.run(message.id, member, punishment);
+            const modaction = JSON.stringify({ mute: time, ban: ban, removerole: removerole });
+            dbstartvoting.run(message.id, member, modaction);
             
             await interaction.followUp({
                 content: 'Голосование создано.',
