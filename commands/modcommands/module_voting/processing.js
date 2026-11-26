@@ -125,24 +125,40 @@ async function finishvoting(message, client) {
             finalizing.delete(message.id);
             return
         }
-        if (member) {
-            if (modaction.amnesty) {
-                try {
-                    if (modaction.amnesty.full) {
-                        await member.roles.add(memberrole, 'Роль выдана по решению комиссаров');
-                        await member.roles.remove(banditrole, 'Роль забрана ро решению комиссаров');
-                        dbremovebanditrole.run({ roleId: banditrole, userId: memberid });
+        if (modaction.amnesty) { // ну да я на вайбкодил и что вы мне сделаете?
+            try { 
+                // разбан работает по ID и не требует присутствия участника на сервере
+                await guild.members.unban(memberid, 'Амнистия: бан снят').catch((error) => {
+                    console.error('Бан не снят:', error);
+                })
+
+                if (modaction.amnesty.full) {
+                    if (member) {
+                        try {
+                            await member.roles.add(memberrole, 'Роль выдана по решению комиссаров');
+                            await member.roles.remove(banditrole, 'Роль забрана по решению комиссаров');
+                        } catch (error) {
+                            console.error('Роли не переключены:', error);
+                        }
                     }
+                    // запись в БД чистим независимо от того, на сервере ли участник
+                    dbremovebanditrole.run({ roleId: banditrole, userId: memberid });
+                }
+
+                if (member) {
                     await member.timeout(null, 'Амнистия: таймаут снят');
-                    await guild.members.unban(memberid, 'Амнистия').catch(() => null);
-                    
-                    await message.delete().catch(() => null);
-                    dbendvoting.run(message.id);
-                    timers.delete(message.id);
-                    finalizing.delete(message.id);
-                    return
-                } catch (error) { console.error('Амнистия не прошла, возможно пользователь покинул сервер.' , error) }
-            }
+                } else {
+                    console.log('Амнистия: участник не на сервере — роли и размут пропущены.');
+                }
+            } catch (error) { console.error('Амнистия не прошла:', error) }
+
+            await message.delete().catch(() => null);
+            dbendvoting.run(message.id);
+            timers.delete(message.id);
+            finalizing.delete(message.id);
+            return
+        }
+        if (member) {
             if (modaction.mute) {
                 try {
                     await member.timeout(modaction.mute, "Тестовая причина");
