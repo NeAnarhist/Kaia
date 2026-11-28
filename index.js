@@ -7,6 +7,8 @@ const path = require('node:path');
 
 // Переменные
 const comdir = path.resolve(path.join(__dirname, 'commands'));
+const eventsPath = path.join(__dirname, 'events');
+const eventFiles = fs.readdirSync(eventsPath).filter((file) => file.endsWith('.js'));
 
 // создание обьекта клиента бота и иницализация бд
 console.log(initial_database());
@@ -53,6 +55,15 @@ async function executeCommand(interaction) {
         await command[`${buttonname}Execute`](interaction, client);
     } 
 }
-
+// Секция регистрации ивентов
+for (const file of eventFiles) {
+	const filePath = path.join(eventsPath, file);
+	const event = require(filePath);
+	if (event.once) {
+		client.once(event.name, (...args) => event.execute(...args));
+	} else {
+		client.on(event.name, (...args) => event.execute(...args));
+	}
+}
 reg_command(comdir);
 client.login(token);

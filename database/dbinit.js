@@ -10,7 +10,7 @@ function initial_database() {
         id TEXT PRIMARY KEY,
         role_status TEXT DEFAULT '[]',
         login_time INTEGER NOT NULL,
-        general_dossier TEXT
+        general_dossier TEXT DEFAULT ''
         );
         
         CREATE TABLE IF NOT EXISTS events_dossier(
