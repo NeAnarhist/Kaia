@@ -12,7 +12,7 @@ module.exports = {
         const roles = JSON.parse(getmemroles.get(member.id).role_status);
         const embed = new discord.EmbedBuilder()
             .setColor('#005000')
-            .setTitle(`Зиг хайль с вами, ${member.user.username}.`)
+            .setTitle(`Зиг хайль с вами ${member.user.username}.`)
             .setDescription(`Добро пожаловать в коммуну, ${member}.`)
             .setAuthor({ name: member.client.user.username, iconURL: member.client.user.displayAvatarURL() })
             .setThumbnail(member.user.displayAvatarURL())
