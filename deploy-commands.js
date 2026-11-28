@@ -26,9 +26,14 @@ function commandlist(dir) {
         if (file.isDirectory()) {
             commandlist(path.join(dir, file.name));                
             continue;
-       }
-        const command = require(path.join(dir, file.name));
-        comlist.push(command.data);
+        }
+        if (file.isFile() && path.extname(file.name) === '.js') {
+            const fileObj = require(path.join(dir, file.name));
+            if ('data' in fileObj) {
+                const command = require(path.join(dir, file.name));
+                comlist.push(command.data);
+            }
+        }
     }
 }
 deploycommand(comdir);

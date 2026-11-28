@@ -7,8 +7,8 @@ const db = new Database('./database/kaia.db');
 function initial_database() { 
     db.pragma('foreign_keys = ON')
     db.exec(`CREATE TABLE IF NOT EXISTS user_general (
-        id INTEGER PRIMARY KEY,
-        status INTEGER DEFAULT 0 CHECK (status IN (1, 0)),
+        id TEXT PRIMARY KEY,
+        role_status TEXT DEFAULT '[]',
         login_time INTEGER NOT NULL,
         general_dossier TEXT
         );
@@ -16,7 +16,18 @@ function initial_database() {
         CREATE TABLE IF NOT EXISTS events_dossier(
         id INTEGER PRIMARY KEY REFERENCES user_general(id) ON DELETE CASCADE,
         dossier TEXT
-        )`);
+        );
+        
+        CREATE TABLE IF NOT EXISTS mod_voting_table(
+        votemesid TEXT PRIMARY KEY,
+        targetuser TEXT NOT NULL,
+        mod_action TEXT NOT NULL,
+        approve TEXT DEFAULT '[]',
+        refuse TEXT DEFAULT '[]',
+        skipvote TEXT DEFAULT '[]'
+        );
+        DELETE FROM mod_voting_table;
+        `);
     console.log(db.pragma('foreign_keys')); // Почему не db.exec()? Потомучто db.pragma() возвращает масив с настройками что удобно для отладок.
     return "База данных инициализирована!";
     

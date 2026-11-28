@@ -1,6 +1,6 @@
 // Подключение модулей
 const discord = require('discord.js');
-const { token } = require('./config.json');
+const { token, guildid } = require('./config.json');
 const { initial_database } = require('./database/dbinit.js');
 const fs = require('node:fs');
 const path = require('node:path');  
@@ -10,11 +10,16 @@ const comdir = path.resolve(path.join(__dirname, 'commands'));
 
 // создание обьекта клиента бота и иницализация бд
 console.log(initial_database());
-const client = new discord.Client({ intents: [discord.GatewayIntentBits.Guilds] });
+const client = new discord.Client({ intents: [discord.GatewayIntentBits.Guilds, discord.GatewayIntentBits.GuildMembers] });
 client.commands = new discord.Collection();
 
-client.once(discord.Events.ClientReady, (bot) => console.log(`Bot ${bot.user.displayName} is ready.`)); // нет не нейронка писала шатап мазафака
+client.once(discord.Events.ClientReady, async (bot) => { 
+    const guild = client.guilds.cache.get(guildid);
+    await guild.members.fetch().catch(console.error);
+    await guild.roles.fetch().catch(console.error);
 
+    console.log(`Bot ${bot.user.displayName} is ready.`);
+})
 // Рекурсивная функция регистрации команд в .commands
 function reg_command(dir) {
     const dirfilelist = fs.readdirSync(dir, {withFileTypes: true});
@@ -24,8 +29,11 @@ function reg_command(dir) {
                 reg_command(path.join(dir, file.name));
                 continue;
             }
-            const command = require(path.join(dir, file.name));
-            client.commands.set(command.data.name, command);
+
+            if (file.isFile() && path.extname(file.name) === '.js') {
+                const fileObj = require(path.join(dir, file.name));
+                if ('data' in fileObj) client.commands.set(fileObj.data.name, fileObj);
+            }
         }
     }
 // Секция тригера слеш команда
@@ -35,14 +43,14 @@ async function executeCommand(interaction) {
         const command = client.commands.get(interaction.commandName);
         if (!command) return;
 
-        await command.execute(interaction);
+        await command.execute(interaction, client);
     }
     if (interaction.isButton()) { // тригер кнопок
         const doublestring = interaction.customId.split(':');
         const command = client.commands.get(doublestring[0]);
         const buttonname = doublestring[1];
 
-        await command[`${buttonname}Execute`](interaction);
+        await command[`${buttonname}Execute`](interaction, client);
     } 
 }
 
