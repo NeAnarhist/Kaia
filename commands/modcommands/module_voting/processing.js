@@ -22,6 +22,7 @@ const dbsetrole = db.prepare(`
     ELSE (
         SELECT json_insert(json_group_array(value), '$[#]', @roleId)
         FROM json_each(role_status)
+        WHERE value != @memRoleId
     ) END
     WHERE id = @userId
 `);
@@ -95,7 +96,7 @@ const updaterefuse = db.prepare(`
 const dbremovebanditrole = db.prepare(`
     UPDATE user_general
     SET role_status = (
-        SELECT json_group_array(value)
+        SELECT json_insert(json_group_array(value), '$[#]', @memRoleId)
         FROM json_each(role_status)
         WHERE value != @roleId
     )
@@ -117,8 +118,8 @@ async function finishvoting(message, client) {
     if (approve.length === moderatorRole.members.size) {
         if (modaction.ban) {
             try { await message.guild.members.ban(memberid, { reason: 'Наказан комиссарами' });
-            } catch (error) { console.error('Бан не выдан, возможно пользователь покинул сервер:', error) }
-            
+            } catch {}
+    
             await message.delete().catch(() => null);
             dbendvoting.run(message.id);
             timers.delete(message.id);
@@ -142,7 +143,7 @@ async function finishvoting(message, client) {
                         }
                     }
                     // запись в БД чистим независимо от того, на сервере ли участник
-                    dbremovebanditrole.run({ roleId: banditrole, userId: memberid });
+                    dbremovebanditrole.run({ roleId: banditrole, userId: memberid, memRoleId: memberrole });
                 }
 
                 if (member) {
@@ -168,7 +169,7 @@ async function finishvoting(message, client) {
                 try {
                     await member.roles.remove(memberrole, 'Роль забрана по решению комиссаров');
                     await member.roles.add(banditrole, 'Роль выдана ро решению комиссаров');
-                    dbsetrole.run({ roleId: banditrole, userId: memberid });
+                    dbsetrole.run({ roleId: banditrole, userId: memberid, memRoleId: memberrole });
                 } catch (error) { console.error('Роль не убрана, возможно пользователь покинул сервер.' , error) }
             }
     }

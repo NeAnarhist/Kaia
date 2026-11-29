@@ -8,7 +8,7 @@ function initial_database() {
     db.pragma('foreign_keys = ON')
     db.exec(`CREATE TABLE IF NOT EXISTS user_general (
         id TEXT PRIMARY KEY,
-        role_status TEXT DEFAULT '[]',
+        role_status TEXT DEFAULT '["1333216732365717625"]',
         login_time INTEGER NOT NULL,
         general_dossier TEXT DEFAULT ''
         );
