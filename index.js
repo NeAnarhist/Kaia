@@ -8,7 +8,6 @@ const path = require('node:path');
 // Переменные
 const comdir = path.resolve(path.join(__dirname, 'commands'));
 const eventsPath = path.join(__dirname, 'events');
-const eventFiles = fs.readdirSync(eventsPath).filter((file) => file.endsWith('.js'));
 
 // создание обьекта клиента бота и иницализация бд
 console.log(initial_database());
@@ -45,25 +44,38 @@ async function executeCommand(interaction) {
         const command = client.commands.get(interaction.commandName);
         if (!command) return;
 
-        await command.execute(interaction, client);
+        await command.execute(interaction, client).catch((error) => console.log(error));
     }
     if (interaction.isButton()) { // тригер кнопок
         const doublestring = interaction.customId.split(':');
         const command = client.commands.get(doublestring[0]);
         const buttonname = doublestring[1];
 
-        await command[`${buttonname}Execute`](interaction, client);
+        await command[`${buttonname}Execute`](interaction, client).catch((error) => console.log(error));
     } 
 }
-// Секция регистрации ивентов
-for (const file of eventFiles) {
-	const filePath = path.join(eventsPath, file);
-	const event = require(filePath);
-	if (event.once) {
-		client.once(event.name, (...args) => event.execute(...args));
-	} else {
-		client.on(event.name, (...args) => event.execute(...args));
-	}
+// Секция тригера ивентов
+function reg_events(dir) {
+    const eventFiles = fs.readdirSync(dir, {withFileTypes: true});
+    for (const file of eventFiles) {
+
+        if (file.isDirectory()) {
+            reg_events(path.join(dir, file.name));
+            continue;        
+        }
+
+        if (file.isFile() && path.extname(file.name) === '.js') {
+            const event = require(path.join(dir, file.name));
+            if ('name' in event) {
+                if (event.once === true) {
+                    client.once(event.name, (...args) => event.execute(...args).catch((error) => console.log(error)));
+                } else {
+                    client.on(event.name, (...args) => event.execute(...args).catch((error) => console.log(error)));
+                }
+            }
+        }
+    }
 }
 reg_command(comdir);
+reg_events(eventsPath);
 client.login(token);
