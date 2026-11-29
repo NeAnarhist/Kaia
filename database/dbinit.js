@@ -1,5 +1,6 @@
-// Подключение основго модуля бд
+// модули
 const Database = require('better-sqlite3');
+const logger = require('../utils/logstandart.js');
 
 // Создание обьекта бд через класс Database содержащий Statement
 const db = new Database('./database/kaia.db');
@@ -28,8 +29,8 @@ function initial_database() {
         );
         DELETE FROM mod_voting_table;
         `);
-    console.log(db.pragma('foreign_keys')); // Почему не db.exec()? Потомучто db.pragma() возвращает масив с настройками что удобно для отладок.
-    return "База данных инициализирована!";
+    logger.info(`Database`, JSON.stringify(db.pragma('foreign_keys'))); // Почему не db.exec()? Потомучто db.pragma() возвращает масив с настройками что удобно для отладок.
+    return "Database has been initialized.";
     
 }
 
