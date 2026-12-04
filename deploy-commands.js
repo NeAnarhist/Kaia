@@ -3,6 +3,7 @@
 const { REST, Routes } = require('discord.js');
 const fs = require('node:fs'); // fs - filesystem
 const path = require('node:path'); 
+const logger = require('./utils/logstandart.js');
 
 // Обьекты и переменные com это commands 
 const { token, guildid, botid } = require('./config.json');
@@ -16,7 +17,7 @@ async function deploycommand() {
         Routes.applicationGuildCommands(botid, guildid),
         { body: comlist }
     );
-    console.log('Команды зарегестрированы.');
+    logger.succes(`Deploy`, `Registered ${comlist.length} commands.`);
 }
 
 function commandlist(dir) {
@@ -36,4 +37,7 @@ function commandlist(dir) {
         }
     }
 }
-deploycommand(comdir);
+deploycommand(comdir).catch((error) => {
+    logger.error(`Deploy`, `Failed to register commands: ${error?.stack ?? error}`);
+    process.exitCode = 1;
+});

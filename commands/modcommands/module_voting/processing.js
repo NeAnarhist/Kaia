@@ -1,6 +1,7 @@
 // модули
 const { db } = require('../../../database/dbinit.js')
 const discord = require('discord.js');
+const logger = require('../../../utils/logstandart.js');
 const { modrole, banditrole, memberrole, guildid } = require('../../../config.json');
 
 // переменные
@@ -22,6 +23,7 @@ const dbsetrole = db.prepare(`
     ELSE (
         SELECT json_insert(json_group_array(value), '$[#]', @roleId)
         FROM json_each(role_status)
+        WHERE value != @memRoleId
     ) END
     WHERE id = @userId
 `);
@@ -95,7 +97,7 @@ const updaterefuse = db.prepare(`
 const dbremovebanditrole = db.prepare(`
     UPDATE user_general
     SET role_status = (
-        SELECT json_group_array(value)
+        SELECT json_insert(json_group_array(value), '$[#]', @memRoleId)
         FROM json_each(role_status)
         WHERE value != @roleId
     )
@@ -116,9 +118,12 @@ async function finishvoting(message, client) {
 
     if (approve.length === moderatorRole.members.size) {
         if (modaction.ban) {
-            try { await message.guild.members.ban(memberid, { reason: 'Наказан комиссарами' });
-            } catch (error) { console.error('Бан не выдан, возможно пользователь покинул сервер:', error) }
-            
+            try {
+                await message.guild.members.ban(memberid, { reason: 'Наказан комиссарами' });
+            } catch (error) {
+                logger.error('Voting', `Failed to ban user ${memberid}: ${error?.stack ?? error}`);
+            }
+    
             await message.delete().catch(() => null);
             dbendvoting.run(message.id);
             timers.delete(message.id);
@@ -129,7 +134,7 @@ async function finishvoting(message, client) {
             try { 
                 // разбан работает по ID и не требует присутствия участника на сервере
                 await guild.members.unban(memberid, 'Амнистия: бан снят').catch((error) => {
-                    console.error('Бан не снят:', error);
+                    logger.error('Voting', `Failed to unban user ${memberid}: ${error?.stack ?? error}`);
                 })
 
                 if (modaction.amnesty.full) {
@@ -138,19 +143,21 @@ async function finishvoting(message, client) {
                             await member.roles.add(memberrole, 'Роль выдана по решению комиссаров');
                             await member.roles.remove(banditrole, 'Роль забрана по решению комиссаров');
                         } catch (error) {
-                            console.error('Роли не переключены:', error);
+                            logger.error('Voting', `Failed to switch roles for user ${memberid}: ${error?.stack ?? error}`);
                         }
                     }
                     // запись в БД чистим независимо от того, на сервере ли участник
-                    dbremovebanditrole.run({ roleId: banditrole, userId: memberid });
+                    dbremovebanditrole.run({ roleId: banditrole, userId: memberid, memRoleId: memberrole });
                 }
 
                 if (member) {
                     await member.timeout(null, 'Амнистия: таймаут снят');
                 } else {
-                    console.log('Амнистия: участник не на сервере — роли и размут пропущены.');
+                    logger.warn('Voting', `Amnesty: user ${memberid} is not on the server, skipping roles and timeout`);
                 }
-            } catch (error) { console.error('Амнистия не прошла:', error) }
+            } catch (error) {
+                logger.error('Voting', `Amnesty failed for user ${memberid}: ${error?.stack ?? error}`);
+            }
 
             await message.delete().catch(() => null);
             dbendvoting.run(message.id);
@@ -162,14 +169,18 @@ async function finishvoting(message, client) {
             if (modaction.mute) {
                 try {
                     await member.timeout(modaction.mute, "Тестовая причина");
-                } catch (error) { console.error('Таймаут не выдан, возможно пользователь покинул сервер:', error) }
+                } catch (error) {
+                    logger.error('Voting', `Failed to apply timeout to user ${memberid}: ${error?.stack ?? error}`);
+                }
             }
             if (modaction.removerole) {
                 try {
                     await member.roles.remove(memberrole, 'Роль забрана по решению комиссаров');
                     await member.roles.add(banditrole, 'Роль выдана ро решению комиссаров');
-                    dbsetrole.run({ roleId: banditrole, userId: memberid });
-                } catch (error) { console.error('Роль не убрана, возможно пользователь покинул сервер.' , error) }
+                    dbsetrole.run({ roleId: banditrole, userId: memberid, memRoleId: memberrole });
+                } catch (error) {
+                    logger.error('Voting', `Failed to update roles for user ${memberid}: ${error?.stack ?? error}`);
+                }
             }
     }
 }

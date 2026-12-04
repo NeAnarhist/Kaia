@@ -1,7 +1,7 @@
-const { db } = require('../../../database/dbinit.js')
 const discord = require('discord.js');
-const { modrole, banditrole } = require('../../../config.json');
+const { modrole } = require('../../../config.json');
 const { finishvoting, handleVote, timers, dbstartvoting, updateapprove, updaterefuse, updateskipvote } = require('./processing.js');
+const logger = require('../../../utils/logstandart.js');
 
 module.exports = {
     data: new discord.SlashCommandBuilder().setName('amnesty').setDescription('Amnesty for a user')
@@ -32,7 +32,8 @@ module.exports = {
                 flags: discord.MessageFlags.Ephemeral
             });
             timers.set(message.id, setTimeout(() => {
-                finishvoting(message, client).catch(console.error);
+                finishvoting(message, client).catch((error) => 
+                    logger.error(`module_voting/amnesty.js`, `Error in finishvoting: ${error?.stack ?? error}`));
             }, 86400000));
         } else interaction.reply({ content: 'Вы не комиссар.', flags: discord.MessageFlags.Ephemeral });
 },
@@ -44,7 +45,8 @@ module.exports = {
         if (skipvotes?.length === 3) {
             const timer = timers.get(interaction.message.id);
             clearTimeout(timer);
-            finishvoting(interaction.message, client).catch(() => null);
+            finishvoting(interaction.message, client).catch((error) =>
+                logger.error(`module_voting/amnesty.js`, `Error in finishvoting: ${error?.stack ?? error}`));
             timers.delete(interaction.message.id);
             }
     }

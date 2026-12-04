@@ -1,5 +1,6 @@
 const discord = require('discord.js');
 const { welcomechannel } = require('../config.json');
+const logger = require('../utils/logstandart.js');
 
 module.exports = {
     name: discord.Events.GuildMemberRemove,
@@ -12,7 +13,7 @@ module.exports = {
             .setAuthor({ name: member.client.user.username, iconURL: member.client.user.displayAvatarURL() })
             .setThumbnail(member.user.displayAvatarURL())
             .setTimestamp();
-        console.log(`Пользователь ${member.user.tag} покинул сервер.`);
+        logger.info(`Events`, `User ${member.user.username} left the server`);
         await channel.send({ embeds: [embed] });
     }
 }

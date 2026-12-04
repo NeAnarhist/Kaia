@@ -17,11 +17,8 @@ module.exports = {
             .setAuthor({ name: member.client.user.username, iconURL: member.client.user.displayAvatarURL() })
             .setThumbnail(member.user.displayAvatarURL())
             .setTimestamp();
-        if (roles.length === 0) {
-            await member.roles.add(memberrole);
-        } else {
-            await member.roles.add(roles);
-        }
+        
+        await member.roles.add(roles);
         await channel.send({ embeds: [embed] });
     }
 }
