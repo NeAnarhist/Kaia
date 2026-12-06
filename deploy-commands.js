@@ -33,6 +33,7 @@ function commandlist(dir) {
             if ('data' in fileObj) {
                 const command = require(path.join(dir, file.name));
                 comlist.push(command.data);
+                logger.info(`Deploy`, `Queued command /${command.data.name} from ${path.relative(comdir, path.join(dir, file.name))}`);
             }
         }
     }
