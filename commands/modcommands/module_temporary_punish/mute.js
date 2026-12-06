@@ -24,13 +24,6 @@ module.exports = {
 
         const targetUser = interaction.options.getUser('member', true);
 
-        if (targetUser.id === interaction.user.id) {
-            return interaction.reply({
-                content: 'Нельзя замутить самого себя.',
-                flags: discord.MessageFlags.Ephemeral,
-            });
-        }
-
         await interaction.deferReply({ flags: discord.MessageFlags.Ephemeral });
 
         const member = await interaction.guild.members.fetch(targetUser.id).catch(() => null);
