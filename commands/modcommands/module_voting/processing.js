@@ -1,7 +1,9 @@
 // модули
 const { db } = require('../../../database/dbinit.js')
 const discord = require('discord.js');
+const { EmbedBuilder } = require('discord.js');
 const { modrole, banditrole, memberrole, guildid } = require('../../../config.json');
+const { embedCall } = require('../../../embed.js')
 
 // переменные
 const dbendvoting = db.prepare(`DELETE FROM mod_voting_table WHERE votemesid = ?`);
@@ -9,6 +11,42 @@ const getvotingtable = db.prepare(`SELECT * FROM mod_voting_table WHERE votemesi
 const dbstartvoting = db.prepare(`INSERT INTO mod_voting_table (votemesid, targetuser, mod_action) VALUES (?, ?, ?)`);
 const timers = new Map();
 const finalizing = new Set();
+
+function buildVotingEmbed(member, action, client, elapsed = 0) {
+    const user = member.user ?? member;
+    const embed = new EmbedBuilder()
+        .setColor(0x2d2f20)
+        .setTitle('Голосование')
+        .setThumbnail(user.displayAvatarURL({ size: 256 }))
+        .setDescription('Началось голосование. Подробности ниже.')
+        .setTimestamp()
+        .setFooter({
+            text: 'Kaia | Голосование',
+            iconURL: client.user.displayAvatarURL()
+        })
+        .setAuthor({
+            name: `Я это вывела за ${elapsed.toFixed(2)} мс`,
+            iconURL: client.user.displayAvatarURL()
+        });
+
+    const details = action.amnesty
+        ? `Амнистировать: **<@${user.id}> (@${user.username})**\n` +
+        `Полная амнистия: **${action.amnesty.full ? 'true' : 'false'}**`
+        : `Наказать: **<@${user.id}> (@${user.username})**\n` +
+        `Длительность: **${action.mute ? `${action.mute / 3600000} ч.` : 'null'}**\n` +
+        `Причина: **${action.rule ?? 'null'}**\n` +
+        `Бан: **${action.ban ? 'true' : 'false'}**\n` +
+        `Снятие роли: **${action.removerole ? 'true' : 'false'}**`;
+
+    embed.addFields(
+        { name: 'Подробности:', value: details },
+        { name: 'За:', value: '0', inline: true },
+        { name: 'Против:', value: '0', inline: true },
+        { name: 'Воздержались:', value: '0', inline: true }
+    );
+
+    return embed;
+}
 
 // гига sql запросы
 const dbsetrole = db.prepare(`
@@ -100,7 +138,7 @@ const dbremovebanditrole = db.prepare(`
         WHERE value != @roleId
     )
     WHERE id = @userId
-`) 
+`)
 
 // функции
 async function finishvoting(message, client) {
@@ -118,7 +156,7 @@ async function finishvoting(message, client) {
         if (modaction.ban) {
             try { await message.guild.members.ban(memberid, { reason: 'Наказан комиссарами' });
             } catch (error) { console.error('Бан не выдан, возможно пользователь покинул сервер:', error) }
-            
+
             await message.delete().catch(() => null);
             dbendvoting.run(message.id);
             timers.delete(message.id);
@@ -126,7 +164,7 @@ async function finishvoting(message, client) {
             return
         }
         if (modaction.amnesty) { // ну да я на вайбкодил и что вы мне сделаете?
-            try { 
+            try {
                 // разбан работает по ID и не требует присутствия участника на сервере
                 await guild.members.unban(memberid, 'Амнистия: бан снят').catch((error) => {
                     console.error('Бан не снят:', error);
@@ -180,11 +218,16 @@ async function finishvoting(message, client) {
 }
 
 async function handleVote(interaction, dbrequest) {
-    if (!getvotingtable.get(interaction.message.id)) { await interaction.reply({ content: 'Голосование завершено.', flags: discord.MessageFlags.Ephemeral });
+    const start = performance.now();
+
+    if (!getvotingtable.get(interaction.message.id)) {
+        await interaction.reply({ embeds: [embedCall(2, false, performance.now() - start)], flags: discord.MessageFlags.Ephemeral });
         return null;
-    } else if (!interaction.member.roles.cache.has(modrole)) { await interaction.reply({ content: 'Вы не комиссар.', flags: discord.MessageFlags.Ephemeral });
-    return null;
-}
+    } else if (!interaction.member.roles.cache.has(modrole)) {
+        await interaction.reply({ embeds: [embedCall(3, true, performance.now() - start)], flags: discord.MessageFlags.Ephemeral });
+        return null;
+    }
+
     const user = interaction.user;
 
     dbrequest.run({ userId: user.id, messageId: interaction.message.id });
@@ -193,17 +236,29 @@ async function handleVote(interaction, dbrequest) {
     const approve = JSON.parse(votingtable.approve);
     const refuse = JSON.parse(votingtable.refuse);
 
-    await interaction.reply({ content: 'Ваш голос учтен.', flags: discord.MessageFlags.Ephemeral })
-    await interaction.message.edit({ content: `Голосов за: ${approve.length} Голосов против: ${refuse.length} Голосов за пропуск: ${skipvotes.length}`})
+    await interaction.reply({ embeds: [embedCall(3, false, performance.now() - start)], flags: discord.MessageFlags.Ephemeral })
+    const votingEmbed = EmbedBuilder.from(interaction.message.embeds[0]);
+
+    votingEmbed.spliceFields(
+        1, 3,
+        { name: 'За:', value: String(approve.length), inline: true },
+        { name: 'Против:', value: String(refuse.length), inline: true },
+        { name: 'Воздержались:', value: String(skipvotes.length), inline: true }
+    );
+
+    await interaction.message.edit({
+        embeds: [votingEmbed]
+    });
     return skipvotes
 }
 
 module.exports = {
     finishvoting,
     handleVote,
+    buildVotingEmbed,
     timers,
     dbstartvoting,
     updateapprove,
     updaterefuse,
     updateskipvote
-}
+};

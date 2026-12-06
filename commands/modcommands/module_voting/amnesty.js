@@ -3,11 +3,16 @@ const discord = require('discord.js');
 const { modrole, banditrole } = require('../../../config.json');
 const { finishvoting, handleVote, timers, dbstartvoting, updateapprove, updaterefuse, updateskipvote } = require('./processing.js');
 
+const { embedCall } = require('../../../embed.js')
+
+const { buildVotingEmbed } = require('./processing.js');
+
 module.exports = {
     data: new discord.SlashCommandBuilder().setName('amnesty').setDescription('Amnesty for a user')
     .addUserOption(option => option.setName('member').setDescription('Choose member').setRequired(true))
     .addBooleanOption(option => option.setName('full').setDescription('Remove the bandit role?')),
     async execute(interaction, client) {
+        const start = performance.now();
         if (interaction.member.roles.cache.has(modrole)) {
             const member = String(interaction.options.getUser('member').id);
             const full = interaction.options.getBoolean('full') ?? false;
@@ -19,7 +24,11 @@ module.exports = {
             const row = new discord.ActionRowBuilder().addComponents(approvebutton, refusebutton, skiptimebutton);
 
             await interaction.reply({
-                content: 'Голосов за: 0 Голосов против: 0 Голосов за пропуск: 0',
+                embeds: [buildVotingEmbed({
+                    approve: '[]',
+                    refuse: '[]',
+                    skipvote: '[]'
+                })],
                 components: [row]
             });
 
@@ -28,13 +37,13 @@ module.exports = {
             dbstartvoting.run(message.id, member, modaction);
             
             await interaction.followUp({
-                content: 'Голосование создано.',
+                embeds: [embedCall(1, false, performance.now() - start)],
                 flags: discord.MessageFlags.Ephemeral
             });
             timers.set(message.id, setTimeout(() => {
                 finishvoting(message, client).catch(console.error);
             }, 86400000));
-        } else interaction.reply({ content: 'Вы не комиссар.', flags: discord.MessageFlags.Ephemeral });
+        } else interaction.reply({ embeds: [embedCall(3, true, performance.now() - start)], flags: discord.MessageFlags.Ephemeral });
 },
     approveExecute: async (interaction) => await handleVote(interaction, updateapprove),
     refuseExecute: async (interaction) => await handleVote(interaction, updaterefuse),
@@ -46,6 +55,6 @@ module.exports = {
             clearTimeout(timer);
             finishvoting(interaction.message, client).catch(() => null);
             timers.delete(interaction.message.id);
-            }
+        }
     }
 }
