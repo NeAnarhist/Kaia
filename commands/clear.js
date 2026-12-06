@@ -22,13 +22,14 @@ module.exports = {
         if (!interaction.member.roles.cache.has(modrole)) {
             return interaction.reply({ content: 'У вас нет прав', flags: discord.MessageFlags.Ephemeral});
         }
+        await interaction.deferReply({ flags: discord.MessageFlags.Ephemeral });
         if (!target) { // Если не указали челабеса
             const deleted = await interaction.channel.bulkDelete(amount, true);
-            return interaction.reply({ content: `Удалено ${deleted.size} сообщений`, flags: discord.MessageFlags.Ephemeral });
+            return interaction.editReply({ content: `Удалено ${deleted.size} сообщений` });
         } else { // Если указали челабеса
             const messages = (await interaction.channel.messages.fetch({ limit: 100 })).filter(msg => msg.author.id === target.id).first(amount);
             await interaction.channel.bulkDelete(messages, true);
-            return interaction.reply({ content: `Удалено ${messages.length} сообщений от ${target.tag}`, flags: discord.MessageFlags.Ephemeral });
+            return interaction.editReply({ content: `Удалено ${messages.length} сообщений от ${target.tag}` });
         }
     }
 }
