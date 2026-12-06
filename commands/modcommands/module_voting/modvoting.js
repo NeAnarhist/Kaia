@@ -39,23 +39,21 @@ module.exports = {
 
             const row = new discord.ActionRowBuilder().addComponents(approvebutton, refusebutton, skiptimebutton);
 
-            const target = interaction.options.getMember('member');
+            const target = interaction.options.getUser('member');
+
+            const modaction = JSON.stringify({ mute: time, ban: ban, removerole: removerole, rule: rule});
 
             await interaction.reply({
                 embeds: [buildVotingEmbed(
                     target,
-                    {
-                        approve: '[]',
-                        refuse: '[]',
-                        skipvote: '[]'
-                    },
-                    interaction.client
+                    modaction,
+                    interaction.client,
+                    performance.now() - start
                 )],
                 components: [row]
             });
 
             const message = await interaction.fetchReply();
-            const modaction = JSON.stringify({ mute: time, ban: ban, removerole: removerole });
             dbstartvoting.run(message.id, member, modaction);
             
             await interaction.followUp({

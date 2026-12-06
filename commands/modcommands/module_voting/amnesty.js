@@ -23,17 +23,20 @@ module.exports = {
 
             const row = new discord.ActionRowBuilder().addComponents(approvebutton, refusebutton, skiptimebutton);
 
+            const target = interaction.options.getUser('member');
+            const modaction = JSON.stringify({ amnesty: { full: full } });
+
             await interaction.reply({
-                embeds: [buildVotingEmbed({
-                    approve: '[]',
-                    refuse: '[]',
-                    skipvote: '[]'
-                })],
+                embeds: [buildVotingEmbed(
+                    target,
+                    modaction,
+                    interaction.client,
+                    performance.now() - start
+                )],
                 components: [row]
             });
 
             const message = await interaction.fetchReply();
-            const modaction = JSON.stringify({ amnesty: { full: full } });
             dbstartvoting.run(message.id, member, modaction);
             
             await interaction.followUp({

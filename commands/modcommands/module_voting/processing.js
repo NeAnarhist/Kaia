@@ -13,6 +13,7 @@ const timers = new Map();
 const finalizing = new Set();
 
 function buildVotingEmbed(member, action, client, elapsed = 0) {
+    const data = typeof action === 'string' ? JSON.parse(action) : action;
     const user = member.user ?? member;
     const embed = new EmbedBuilder()
         .setColor(0x2d2f20)
@@ -29,14 +30,16 @@ function buildVotingEmbed(member, action, client, elapsed = 0) {
             iconURL: client.user.displayAvatarURL()
         });
 
-    const details = action.amnesty
-        ? `Амнистировать: **<@${user.id}> (@${user.username})**\n` +
-        `Полная амнистия: **${action.amnesty.full ? 'true' : 'false'}**`
-        : `Наказать: **<@${user.id}> (@${user.username})**\n` +
-        `Длительность: **${action.mute ? `${action.mute / 3600000} ч.` : 'null'}**\n` +
-        `Причина: **${action.rule ?? 'null'}**\n` +
-        `Бан: **${action.ban ? 'true' : 'false'}**\n` +
-        `Снятие роли: **${action.removerole ? 'true' : 'false'}**`;
+    const actionData = data.amnesty ? data.amnesty : data;
+    const actionLine = data.amnesty
+        ? `Амнистировать: **<@${user.id}> (@${user.username})**`
+        : `Наказать: **<@${user.id}> (@${user.username})**`;
+    const details = [
+        actionLine,
+        ...Object.entries(actionData).map(([key, value]) => key === 'mute'
+            ? `**${key}**: ${value ? `${value / 3600000} ч.` : value}`
+            : `**${key}**: ${value}`)
+    ].join('\n');
 
     embed.addFields(
         { name: 'Подробности:', value: details },
