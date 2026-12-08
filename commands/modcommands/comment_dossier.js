@@ -1,43 +1,30 @@
-const {SlashCommandBuilder, InteractionContextType, MessageFlags } = require("discord.js");
+const {SlashCommandBuilder, MessageFlags } = require("discord.js");
+
+const { formatTime } = require('../../modules/formatTime');
+const { embedCall } = require('../../embed.js')
+const discord = require("discord.js");
+const { modrole } = require("../../config.json"); // Импорт ID важных ролей из config
 
 module.exports = {
-
     data: new SlashCommandBuilder()
-        .setName('pizda')
-        .setDescription('Просмотр досье участника.')
-        .addUserOption((option) => option.setName('участник').setDescription('досье указанного участника').setRequired(false)),
+        .setName('comment_dossier')
+        .setDescription("Put a note in someone's dossier.")
+        .addUserOption((option) => option.setName('member').setDescription('Selected member to be noted.').setRequired(true))
+        .addStringOption((option) => option.setName('note').setDescription('Notes on the member.').setRequired(true)),
 
     async execute(interaction) {
         const start = performance.now();
+        if (!interaction.member.roles.cache.has(modrole)) { // Нет роли комиссара?
+            interaction.reply({ embeds: [embedCall(3, true, performance.now() - start)], flags: MessageFlags.Ephemeral });
+        } else {
+            const user = interaction.options.getUser('member') ?? interaction.user;
+            const member = interaction.options.getMember('member') ?? interaction.member;
 
-        const user = interaction.options.getUser('участник') ?? interaction.user;
-        const member = interaction.options.getMember('участник') ?? interaction.member;
+            const note = interaction.options.getString('note');
 
-        const roles = member.roles.cache
-            .filter(role => role.id !== interaction.guild.id)
-            .map(role => role.toString())
-            .join(', ') || 'Нет ролей';
+            // Действие с Database (Родион тут сам сделай, а я потом импортирую значение в dossier.js или ты сам?)
 
-        const elapsed = performance.now() - start;
-
-        const embed = new embed_template(
-            "Досье | " + user.displayName + ' (@' + user.username + ')',
-            ("Роли: " + roles),
-            user.avatarURL({ size: 2048 }),
-            [
-                { name: 'История наказаний', value: '1.1 (2 раза), бан' },
-                { name: 'Комментарии от чекистов:', value: '@ANARCHIST - Уёбище' },
-                { name: '\u200B', value: '\u200B' },
-                { name: 'Время на сервере:', value: '1488 ч', inline: true },
-                { name: 'Наказаний', value: '3', inline: true },
-                { name: 'Амнистий', value: '1', inline: true },
-            ],
-            null,
-            {
-                text: 'Kaia | Досье',
-                iconURL: interaction.client.user.displayAvatarURL()
-            }
-        )
-        await interaction.reply( { embeds: [embed.get()], flags: MessageFlags.Ephemeral } );
+            interaction.reply({ embeds: [embedCall(4, false, performance.now() - start)], flags: MessageFlags.Ephemeral });
+        }
     },
 }

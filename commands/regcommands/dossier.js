@@ -5,15 +5,15 @@ const { formatTime } = require('../../modules/formatTime');
 
 module.exports = {
     data: new SlashCommandBuilder()
-        .setName('досье')
-        .setDescription('Просмотр досье участника.')
-        .addUserOption((option) => option.setName('участник').setDescription('досье указанного участника').setRequired(false)),
+        .setName('dossier')
+        .setDescription('dossier of a member.')
+        .addUserOption((option) => option.setName('member').setDescription('dossier of selected member').setRequired(false)),
 
     async execute(interaction) {
         const start = performance.now(); // Измеряем старт
 
-        const user = interaction.options.getUser('участник') ?? interaction.user; // Получаем пользователя по Discord (При пустом пользователе указывается автор вызова)
-        const member = interaction.options.getMember('участник') ?? interaction.member; // Получаем пользователя по Серверу (При пустом пользователе указывается автор вызова)
+        const user = interaction.options.getUser('member') ?? interaction.user; // Получаем пользователя по Discord (При пустом пользователе указывается автор вызова)
+        const member = interaction.options.getMember('member') ?? interaction.member; // Получаем пользователя по Серверу (При пустом пользователе указывается автор вызова)
 
         const joinedAt = member.joinedAt; // Получаем дата входа на сервер
 
@@ -43,7 +43,7 @@ module.exports = {
         const embed = new EmbedBuilder()
             .setColor(0x2d2f20)
             .setTitle("Досье | " + member.displayName + ' (@' + user.username + ')')
-            .setDescription("**Основные Роли:**  " + important_roles + '\n\n**Второстепенные Роли:**  ' + secondary_roles)
+            .setDescription("**Основные Роли:**  " + important_roles + '\n\n**Второстепенные Роли:**  ' + secondary_roles + `\n\nКомментарии: ${null}`)
             .setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
             .setThumbnail(user.avatarURL({ size: 2048 }))
             .addFields({ name: 'Время на сервере: ', value: formatTime(Date.now() - joinedAt.getTime()) })
