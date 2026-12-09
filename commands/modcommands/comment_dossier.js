@@ -1,9 +1,12 @@
 const {SlashCommandBuilder, MessageFlags } = require("discord.js");
 
-const { formatTime } = require('../../modules/formatTime');
+const { formatTime } = require('../../utils/formatTime.js');
 const { embedCall } = require('../../embed.js')
 const discord = require("discord.js");
 const { modrole } = require("../../config.json"); // Импорт ID важных ролей из config
+const { db } = require("../../database/dbinit.js");
+
+const updatedoss = db.prepare(`UPDATE user_general SET general_dossier = ? WHERE id = ?`);
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -23,6 +26,7 @@ module.exports = {
             const note = interaction.options.getString('note');
 
             // Действие с Database (Родион тут сам сделай, а я потом импортирую значение в dossier.js или ты сам?)
+            updatedoss.run(note, user.id);
 
             interaction.reply({ embeds: [embedCall(4, false, performance.now() - start)], flags: MessageFlags.Ephemeral });
         }

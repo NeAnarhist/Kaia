@@ -1,7 +1,10 @@
 const {SlashCommandBuilder, MessageFlags, EmbedBuilder} = require("discord.js");
 const config = require("../../config.json"); // Импорт ID важных ролей из config
 
-const { formatTime } = require('../../modules/formatTime');
+const { formatTime } = require('../../utils/formatTime');
+const { db } = require("../../database/dbinit");
+
+const selectdoss = db.prepare(`SELECT general_dossier FROM user_general WHERE id = ?`);
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -16,6 +19,7 @@ module.exports = {
         const member = interaction.options.getMember('member') ?? interaction.member; // Получаем пользователя по Серверу (При пустом пользователе указывается автор вызова)
 
         const joinedAt = member.joinedAt; // Получаем дата входа на сервер
+        const dossier = selectdoss.get(user.id).general_dossier ?? '';
 
         const importantRoleIds = [
             config.modrole,
