@@ -45,7 +45,7 @@ function buildVotingEmbed(member, action, client, elapsed = 0) {
         { name: 'Подробности:', value: details },
         { name: 'За:', value: '0', inline: true },
         { name: 'Против:', value: '0', inline: true },
-        { name: 'Воздержались:', value: '0', inline: true }
+        { name: 'Пропуск:', value: '0', inline: true }
     );
 
     return embed;
@@ -256,7 +256,7 @@ async function handleVote(interaction, dbrequest) {
         1, 3,
         { name: 'За:', value: String(approve.length), inline: true },
         { name: 'Против:', value: String(refuse.length), inline: true },
-        { name: 'Воздержались:', value: String(skipvotes.length), inline: true }
+        { name: 'Пропуск:', value: String(skipvotes.length), inline: true }
     );
 
     await interaction.message.edit({
