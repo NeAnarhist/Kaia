@@ -1,7 +1,7 @@
 const discord = require('discord.js');
 const path = require('node:path');
 const { db } = require('../database/dbinit.js');
-const { welcomechannel, memberrole } = require('../config.json');
+const { welcomechannel } = require('../config.json');
 const logger = require('../utils/logstandart.js');
 const getmemroles = db.prepare(`SELECT role_status FROM user_general WHERE id = ?`);
 const insertmember = db.prepare(`INSERT OR IGNORE INTO user_general (id, login_time) VALUES (?, ?)`);
@@ -34,4 +34,4 @@ module.exports = {
             logger.info(logname, `Welcome message sent for ${member.user.username} (${member.id})`);
         }
     }
-}
+};

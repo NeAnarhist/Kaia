@@ -1,11 +1,9 @@
 const discord = require('discord.js');
+const logger = require('../../../utils/logstandart.js');
 const { rules, modrole, owner_id } = require('../../../config.json');
 const { finishvoting, handleVote, timers, dbstartvoting, updateapprove, updaterefuse, updateskipvote } = require('./processing.js');
-const logger = require('../../../utils/logstandart.js');
-const { rules, modrole, banditrole, memberrole, owner_id, guildid } = require('../../../config.json');
-const { finishvoting, handleVote, timers, dbstartvoting, updateapprove, updaterefuse, updateskipvote } = require('./processing.js')
 
-const { embedCall } = require('../../../embed.js')
+const { embedCall } = require('../../../utils/embed.js');
 
 const { buildVotingEmbed } = require('./processing.js');
 
@@ -29,10 +27,10 @@ module.exports = {
             
             if (rules[rule].mute < time || rules[rule].ban != ban && rules[rule].ban === false) {
                 await interaction.reply({ embeds: [embedCall(1, true, performance.now() - start)], flags: discord.MessageFlags.Ephemeral });
-                return
+                return;
             } else if (member === owner_id) {
                 await interaction.reply({ embeds: [embedCall(2, true, performance.now() - start)], flags: discord.MessageFlags.Ephemeral });
-                return
+                return;
             }
             
             const approvebutton = new discord.ButtonBuilder().setCustomId('mutevote:approve').setLabel('Одобрено').setStyle(discord.ButtonStyle.Success);
@@ -67,7 +65,7 @@ module.exports = {
                     logger.error(`module_voting/modvoting.js`, `Error in finishvoting: ${error?.stack ?? error}`));
             }, 86400000));
         } else interaction.reply({ embeds: [embedCall(3, true, performance.now() - start)], flags: discord.MessageFlags.Ephemeral });
-},
+    },
     approveExecute: async (interaction) => await handleVote(interaction, updateapprove),
     refuseExecute: async (interaction) => await handleVote(interaction, updaterefuse),
     skipExecute: async (interaction, client) => {
@@ -79,6 +77,6 @@ module.exports = {
             finishvoting(interaction.message, client).catch((error) =>
                 logger.error(`module_voting/modvoting.js`, `Error in finishvoting: ${error?.stack ?? error}`));
             timers.delete(interaction.message.id);
-            }
+        }
     }
-}
+};

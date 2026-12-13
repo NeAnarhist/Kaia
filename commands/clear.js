@@ -32,4 +32,4 @@ module.exports = {
             return interaction.editReply({ content: `Удалено ${messages.length} сообщений от ${target.tag}` });
         }
     }
-}
+};

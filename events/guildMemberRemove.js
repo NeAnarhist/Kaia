@@ -19,4 +19,4 @@ module.exports = {
         logger.info(logname, `User ${member.user.username} left the server`);
         await channel.send({ embeds: [embed] });
     }
-}
+};

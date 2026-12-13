@@ -1,10 +1,9 @@
 // модули
-const { db } = require('../../../database/dbinit.js')
-const discord = require('discord.js');
+const { db } = require('../../../database/dbinit.js');
+const { EmbedBuilder, MessageFlags } = require('discord.js');
 const logger = require('../../../utils/logstandart.js');
-const { EmbedBuilder } = require('discord.js');
 const { modrole, banditrole, memberrole, guildid } = require('../../../config.json');
-const { embedCall } = require('../../../embed.js')
+const { embedCall } = require('../../../utils/embed.js');
 
 // переменные
 const dbendvoting = db.prepare(`DELETE FROM mod_voting_table WHERE votemesid = ?`);
@@ -143,12 +142,12 @@ const dbremovebanditrole = db.prepare(`
         WHERE value != @roleId
     )
     WHERE id = @userId
-`)
+`);
 
 // функции
 async function finishvoting(message, client) {
     const votingtable = getvotingtable.get(message.id);
-    if (!votingtable || finalizing.has(message.id)) return
+    if (!votingtable || finalizing.has(message.id)) return;
     finalizing.add(message.id);
     const modaction = JSON.parse(votingtable.mod_action);
     const memberid = votingtable.targetuser;
@@ -169,14 +168,14 @@ async function finishvoting(message, client) {
             dbendvoting.run(message.id);
             timers.delete(message.id);
             finalizing.delete(message.id);
-            return
+            return;
         }
         if (modaction.amnesty) { // ну да я на вайбкодил и что вы мне сделаете?
             try {
                 // разбан работает по ID и не требует присутствия участника на сервере
                 await guild.members.unban(memberid, 'Амнистия: бан снят').catch((error) => {
                     logger.error('Voting', `Failed to unban user ${memberid}: ${error?.stack ?? error}`);
-                })
+                });
 
                 if (modaction.amnesty.full) {
                     if (member) {
@@ -204,7 +203,7 @@ async function finishvoting(message, client) {
             dbendvoting.run(message.id);
             timers.delete(message.id);
             finalizing.delete(message.id);
-            return
+            return;
         }
         if (member) {
             if (modaction.mute) {
@@ -223,8 +222,8 @@ async function finishvoting(message, client) {
                     logger.error('Voting', `Failed to update roles for user ${memberid}: ${error?.stack ?? error}`);
                 }
             }
+        }
     }
-}
     await message.delete().catch(() => null);
     dbendvoting.run(message.id);
     timers.delete(message.id);
@@ -235,10 +234,10 @@ async function handleVote(interaction, dbrequest) {
     const start = performance.now();
 
     if (!getvotingtable.get(interaction.message.id)) {
-        await interaction.reply({ embeds: [embedCall(2, false, performance.now() - start)], flags: discord.MessageFlags.Ephemeral });
+        await interaction.reply({ embeds: [embedCall(2, false, performance.now() - start)], flags: MessageFlags.Ephemeral });
         return null;
     } else if (!interaction.member.roles.cache.has(modrole)) {
-        await interaction.reply({ embeds: [embedCall(3, true, performance.now() - start)], flags: discord.MessageFlags.Ephemeral });
+        await interaction.reply({ embeds: [embedCall(3, true, performance.now() - start)], flags: MessageFlags.Ephemeral });
         return null;
     }
 
@@ -250,7 +249,7 @@ async function handleVote(interaction, dbrequest) {
     const approve = JSON.parse(votingtable.approve);
     const refuse = JSON.parse(votingtable.refuse);
 
-    await interaction.reply({ embeds: [embedCall(3, false, performance.now() - start)], flags: discord.MessageFlags.Ephemeral })
+    await interaction.reply({ embeds: [embedCall(3, false, performance.now() - start)], flags: MessageFlags.Ephemeral });
     const votingEmbed = EmbedBuilder.from(interaction.message.embeds[0]);
 
     votingEmbed.spliceFields(
@@ -263,7 +262,7 @@ async function handleVote(interaction, dbrequest) {
     await interaction.message.edit({
         embeds: [votingEmbed]
     });
-    return skipvotes
+    return skipvotes;
 }
 
 module.exports = {

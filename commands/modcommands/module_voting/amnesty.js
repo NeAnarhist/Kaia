@@ -3,7 +3,7 @@ const { modrole } = require('../../../config.json');
 const { finishvoting, handleVote, timers, dbstartvoting, updateapprove, updaterefuse, updateskipvote } = require('./processing.js');
 const logger = require('../../../utils/logstandart.js');
 
-const { embedCall } = require('../../../embed.js')
+const { embedCall } = require('../../../utils/embed.js');
 
 const { buildVotingEmbed } = require('./processing.js');
 
@@ -62,4 +62,4 @@ module.exports = {
             timers.delete(interaction.message.id);
         }
     }
-}
+};

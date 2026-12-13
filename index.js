@@ -30,7 +30,7 @@ client.once(discord.Events.ClientReady, async (bot) => {
     });
 
     logger.succes(`Kernel`, `Bot ${bot.user.displayName} is ready.`);
-})
+});
 // Рекурсивная функция регистрации команд в .commands
 function reg_command(dir) {
     const dirfilelist = fs.readdirSync(dir, {withFileTypes: true});

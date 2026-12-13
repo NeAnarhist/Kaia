@@ -1,10 +1,8 @@
-const {SlashCommandBuilder, MessageFlags, EmbedBuilder} = require("discord.js");
-const config = require("../../config.json"); // Импорт ID важных ролей из config
+const { SlashCommandBuilder, MessageFlags, EmbedBuilder } = require('discord.js');
+const config = require('../../../config.json'); // Импорт ID важных ролей из config
 
-const { formatTime } = require('../../utils/formatTime');
-const { db } = require("../../database/dbinit");
-
-const selectdoss = db.prepare(`SELECT general_dossier FROM user_general WHERE id = ?`);
+const { formatTime } = require('../../../utils/formatTime.js');
+const { selectdoss } = require('./processing.js');
 
 module.exports = {
     data: new SlashCommandBuilder()
@@ -58,4 +56,4 @@ module.exports = {
 
         await interaction.reply( { embeds: [embed], flags: MessageFlags.Ephemeral } );
     },
-}
+};

@@ -6,7 +6,7 @@ const logger = require('../utils/logstandart.js');
 const db = new Database('./database/kaia.db');
 
 function initial_database() { 
-    db.pragma('foreign_keys = ON')
+    db.pragma('foreign_keys = ON');
     db.exec(`CREATE TABLE IF NOT EXISTS user_general (
         id TEXT PRIMARY KEY,
         role_status TEXT DEFAULT '["1333216732365717625"]',
