@@ -44,7 +44,7 @@ module.exports = {
             .setColor(0x2d2f20)
             .setTitle("Досье | " + member.displayName + ' (@' + user.username + ')')
             .setDescription("**Основные Роли:**  " + important_roles + '\n\n**Второстепенные Роли:**  ' + secondary_roles + `\n\nКомментарии: ${dossier || 'Нет комментариев'}`)
-            .setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
+            .setAuthor({ name: 'Обработано за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
             .setThumbnail(user.avatarURL({ size: 2048 }))
             .addFields({ name: 'Время на сервере: ', value: formatTime(Date.now() - joinedAt.getTime()) })
             .setImage(null)

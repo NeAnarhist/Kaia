@@ -19,14 +19,14 @@ function buildVotingEmbed(member, action, client, elapsed = 0) {
         .setColor(0x2d2f20)
         .setTitle('Голосование')
         .setThumbnail(user.displayAvatarURL({ size: 256 }))
-        .setDescription('Началось голосование. Подробности ниже.')
+        .setDescription('Голосование начато. Подробности ниже.')
         .setTimestamp()
         .setFooter({
             text: 'Kaia | Голосование',
             iconURL: client.user.displayAvatarURL()
         })
         .setAuthor({
-            name: `Я это вывела за ${elapsed.toFixed(2)} мс`,
+            name: `Обработано за ${elapsed.toFixed(2)} мс`,
             iconURL: client.user.displayAvatarURL()
         });
 
@@ -159,7 +159,7 @@ async function finishvoting(message, client) {
     if (approve.length === moderatorRole.members.size) {
         if (modaction.ban) {
             try {
-                await message.guild.members.ban(memberid, { reason: 'Наказан комиссарами' });
+                await message.guild.members.ban(memberid, { reason: 'Наказание по решению комиссаров' });
             } catch (error) {
                 logger.error('Voting', `Failed to ban user ${memberid}: ${error?.stack ?? error}`);
             }
@@ -181,7 +181,7 @@ async function finishvoting(message, client) {
                     if (member) {
                         try {
                             await member.roles.add(memberrole, 'Роль выдана по решению комиссаров');
-                            await member.roles.remove(banditrole, 'Роль забрана по решению комиссаров');
+                            await member.roles.remove(banditrole, 'Роль снята по решению комиссаров');
                         } catch (error) {
                             logger.error('Voting', `Failed to switch roles for user ${memberid}: ${error?.stack ?? error}`);
                         }
@@ -208,15 +208,15 @@ async function finishvoting(message, client) {
         if (member) {
             if (modaction.mute) {
                 try {
-                    await member.timeout(modaction.mute, "Тестовая причина");
+                    await member.timeout(modaction.mute, 'Ограничение по решению комиссаров');
                 } catch (error) {
                     logger.error('Voting', `Failed to apply timeout to user ${memberid}: ${error?.stack ?? error}`);
                 }
             }
             if (modaction.removerole) {
                 try {
-                    await member.roles.remove(memberrole, 'Роль забрана по решению комиссаров');
-                    await member.roles.add(banditrole, 'Роль выдана ро решению комиссаров');
+                    await member.roles.remove(memberrole, 'Роль снята по решению комиссаров');
+                    await member.roles.add(banditrole, 'Роль выдана по решению комиссаров');
                     dbsetrole.run({ roleId: banditrole, userId: memberid, memRoleId: memberrole });
                 } catch (error) {
                     logger.error('Voting', `Failed to update roles for user ${memberid}: ${error?.stack ?? error}`);

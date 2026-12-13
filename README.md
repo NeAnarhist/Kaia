@@ -34,7 +34,7 @@ Kaia is a Discord bot designed to support a rather unique moderation system deve
 
 ---
 
-## 🌷 02 — Features
+## 🧩 02 — Features
 
 | Feature | Description |
 |:--|:--|
@@ -50,7 +50,7 @@ To deploy Kaia on your own Discord server:
 
 1. 🤖 Create a new application in the [Discord Developer Portal](https://discord.com/developers/applications), configure it as a bot, and set up the required permissions and intents.
 2. 🍴 Fork this repository.
-3. 📝 Edit `config.json` to match your server's configuration.
+3. 📝 Edit `configDEMO.json` to match your server's configuration, then rename it to `config.json`.
 4. 🌐 Modify the bot's response localization directly in the source code. *(Localization may be moved to a separate configuration file in the future.)*
 5. 📦 Install the required Node.js dependencies.
 6. 🔧 Run `deploy-commands.js` to register the slash commands.
@@ -63,5 +63,11 @@ To deploy Kaia on your own Discord server:
 Kaia features a **modular architecture**, allowing you to remove any commands or features you don't need.
 
 Each command is an independent module. To remove unwanted functionality, simply delete the corresponding file — no additional code changes are required.
+
+---
+
+## 🏆 05 — LARP AWARDS
+
+> 🥇 **a2nam** — awarded for introducing the project's first legacy code.
 
 ---

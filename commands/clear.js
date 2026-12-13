@@ -20,7 +20,7 @@ module.exports = {
         const amount = interaction.options.getInteger('amount');
         const target = interaction.options.getUser('user');
         if (!interaction.member.roles.cache.has(modrole)) {
-            return interaction.reply({ content: 'У вас нет прав', flags: discord.MessageFlags.Ephemeral});
+            return interaction.reply({ content: 'Недостаточно прав.', flags: discord.MessageFlags.Ephemeral});
         }
         await interaction.deferReply({ flags: discord.MessageFlags.Ephemeral });
         if (!target) { // Если не указали челабеса

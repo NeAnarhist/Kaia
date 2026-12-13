@@ -2,7 +2,7 @@ const discord = require('discord.js');
 const { modrole } = require('../../../config.json');
 const logger = require('../../../utils/logstandart.js');
 
-const UNMUTE_REASON = 'Временное наказание снято.';
+const UNMUTE_REASON = 'Временное ограничение общения снято.';
 
 module.exports = {
     data: new discord.SlashCommandBuilder()
@@ -16,7 +16,7 @@ module.exports = {
     async execute(interaction) {
         if (!interaction.member?.roles?.cache.has(modrole)) {
             return interaction.reply({
-                content: 'Вы не комиссар.',
+                content: 'Недостаточно прав.',
                 flags: discord.MessageFlags.Ephemeral,
             });
         }
@@ -35,13 +35,13 @@ module.exports = {
 
         if (!member.isCommunicationDisabled()) {
             return interaction.editReply({
-                content: 'Этот участник не находится в муте.',
+                content: 'У этого участника нет активного ограничения.',
             });
         }
 
         if (!member.moderatable) {
             return interaction.editReply({
-                content: 'Недостаточно прав для снятия мута. Проверьте иерархию ролей и права бота.',
+                content: 'Недостаточно прав для снятия ограничения. Проверьте иерархию ролей и права бота.',
             });
         }
 
@@ -54,7 +54,7 @@ module.exports = {
             );
 
             return interaction.editReply({
-                content: `Мут снят с участника ${member}.`,
+                content: `Ограничение снято с участника ${member}.`,
             });
         } catch (error) {
             logger.error(
@@ -63,7 +63,7 @@ module.exports = {
             );
 
             return interaction.editReply({
-                content: 'Не удалось снять мут с участника.',
+                content: 'Не удалось снять ограничение с участника.',
             });
         }
     },

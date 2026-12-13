@@ -1,9 +1,9 @@
 const { EmbedBuilder } = require('discord.js');
 
-const sE = () => new EmbedBuilder().setTitle("Успех!").setColor(0x2d2f20).setTimestamp(); // Успех (Зелёный)
-const fE = () => new EmbedBuilder().setTitle("Ошибка!").setColor(0x3a0f0f).setTimestamp(); // Провал (Красный)
+const sE = () => new EmbedBuilder().setTitle("Готово").setColor(0x2d2f20).setTimestamp(); // Успех (Зелёный)
+const fE = () => new EmbedBuilder().setTitle("Ошибка").setColor(0x3a0f0f).setTimestamp(); // Провал (Красный)
 
-const vE = () => new EmbedBuilder().setTitle("Голосование!").setColor(0x2d2f20).setDescription("Началось голосование. Подробности Ниже.").setTimestamp();
+const vE = () => new EmbedBuilder().setTitle("Голосование").setColor(0x2d2f20).setDescription("Голосование начато. Подробности ниже.").setTimestamp();
 
 const messages = {
     s: {
@@ -14,8 +14,8 @@ const messages = {
     },
     f: {
         1: 'Несоразмерное наказание.',
-        2: 'А нахуй пойти не хочешь?',
-        3: 'Вы не <@&1503820086757036182>.'
+        2: 'Действие недоступно.',
+        3: 'Недостаточно прав.'
     }
 };
 
@@ -25,7 +25,7 @@ function embedCall(id, fail = false, time = 0) {
 
     return (fail ? fE() : sE())
         .setDescription(description)
-        .setFooter({ text: `Вывела за ${time.toFixed(2)} мс.` });
+        .setFooter({ text: `Обработано за ${time.toFixed(2)} мс.` });
 }
 
 // Как используется -> 'embeds: embedCall(3, true, performance.now() - start)'
@@ -61,20 +61,20 @@ module.exports = { embedCall, votingEmbed: vE };
 //                 iconURL: interaction.client.user.displayAvatarURL()
 //             });
 //         const elapsed = performance.now() - start;
-//         successEmbed.setAuthor({ name: 'Я это вывела за ' + elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
+//         successEmbed.setAuthor({ name: 'Обработано за ' + elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
 //
 //         await interaction.reply({ embeds: [successEmbed], flags: discord.MessageFlags.Ephemeral });
 //         return null;
 //
 //     } else if (!interaction.member.roles.cache.has(modrole)) {
 //         const start = performance.now();
-//         errorEmbed.setTitle('Упс...').setDescription('Вы не комиссар.').setTimestamp()
+//         errorEmbed.setTitle('Ошибка').setDescription('Недостаточно прав.').setTimestamp()
 //             .setFooter({
 //                 text: 'Kaia | Голосование',
 //                 iconURL: interaction.client.user.displayAvatarURL()
 //             });
 //         const elapsed = performance.now() - start;
-//         errorEmbed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
+//         errorEmbed.setAuthor({ name: 'Обработано за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
 //
 //         await interaction.reply({ embeds: [errorEmbed], flags: discord.MessageFlags.Ephemeral });
 //         return null;
@@ -88,14 +88,14 @@ module.exports = { embedCall, votingEmbed: vE };
 //     const approve = JSON.parse(votingtable.approve);
 //     const refuse = JSON.parse(votingtable.refuse);
 //
-//     successEmbed.setTitle('Готово!').setDescription('Ваш голос учтён').setTimestamp()
+//     successEmbed.setTitle('Готово').setDescription('Ваш голос учтён').setTimestamp()
 //         .setFooter({
 //             text: 'Kaia | Голосование',
 //             iconURL: interaction.client.user.displayAvatarURL()
 //         });
 //
 //     const elapsed = performance.now() - start;
-//     successEmbed.setAuthor({ name: 'Я это вывела за ' + elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
+//     successEmbed.setAuthor({ name: 'Обработано за ' + elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
 //
 //     await interaction.reply({ embeds: [successEmbed], flags: discord.MessageFlags.Ephemeral });
 //
@@ -135,19 +135,19 @@ module.exports = { embedCall, votingEmbed: vE };
 //             const memberObj = interaction.options.getUser('member');
 //
 //             if (rules[rule].mute < time || rules[rule].ban != ban && rules[rule].ban === false || rules[rule].serious != removerole && rules[rule].serious === false) {
-//                 errorEmbed.setTitle('Ашибачка').setDescription('Несоразмерное наказание. (Подсказка для даунов: прочитайте правила.)').setTimestamp()
+//                 errorEmbed.setTitle('Ошибка').setDescription('Несоразмерное наказание. Проверьте правила.').setTimestamp()
 //                     .setFooter({
 //                         text: 'Kaia | Голосование',
 //                         iconURL: interaction.client.user.displayAvatarURL()
 //                     });
 //                 const elapsed = performance.now() - start1;
-//                 errorEmbed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
+//                 errorEmbed.setAuthor({ name: 'Обработано за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
 //
 //                 await interaction.reply({ embeds: [errorEmbed], flags: discord.MessageFlags.Ephemeral });
 //                 return
 //             }
 //             else if (member === owner_id) {
-//                 errorEmbed.setTitle('А нахуй пойти не хочешь?').setDescription('**BIG BROTHER IS WATCHING YOU!**').setTimestamp()
+//                 errorEmbed.setTitle('Действие недоступно.').setDescription('Действие недоступно.').setTimestamp()
 //                     .setFooter({
 //                         text: 'Kaia | Голосование',
 //                         iconURL: interaction.client.user.displayAvatarURL()
@@ -157,7 +157,7 @@ module.exports = { embedCall, votingEmbed: vE };
 //                 // Фотка Голяка Родиона
 //
 //                 const elapsed = performance.now() - start1;
-//                 errorEmbed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
+//                 errorEmbed.setAuthor({ name: 'Обработано за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
 //
 //                 await interaction.reply({ embeds: [errorEmbed], flags: discord.MessageFlags.Ephemeral });
 //
@@ -175,7 +175,7 @@ module.exports = { embedCall, votingEmbed: vE };
 //
 //             votingEmbed.setThumbnail(memberObj.displayAvatarURL({size: 256}));
 //
-//             votingEmbed.setDescription("Началось голосование. Подробности Ниже.");
+//             votingEmbed.setDescription("Голосование начато. Подробности ниже.");
 //
 //             votingEmbed.addFields(
 //                 {
@@ -205,7 +205,7 @@ module.exports = { embedCall, votingEmbed: vE };
 //             });
 //
 //             const elapsed1 = performance.now() - start1;
-//             votingEmbed.setAuthor({ name: 'Я это вывела за ' + elapsed1.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
+//             votingEmbed.setAuthor({ name: 'Обработано за ' + elapsed1.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
 //
 //             await interaction.reply({
 //                 content: `<@&${modrole}>`,
@@ -222,14 +222,14 @@ module.exports = { embedCall, votingEmbed: vE };
 //             const punishment = JSON.stringify({ mute: time, ban: ban, removerole: removerole });
 //             dbstartvoting.run(message.id, member, punishment);
 //
-//             successEmbed.setTitle('Вуаля!').setDescription('Голосование создано.').setTimestamp()
+//             successEmbed.setTitle('Готово').setDescription('Голосование создано.').setTimestamp()
 //                 .setFooter({
 //                     text: 'Kaia | Голосование',
 //                     iconURL: interaction.client.user.displayAvatarURL()
 //                 });
 //
 //             const elapsed2 = performance.now() - start2;
-//             successEmbed.setAuthor({ name: 'Я это вывела за ' + elapsed2.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
+//             successEmbed.setAuthor({ name: 'Обработано за ' + elapsed2.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
 //
 //             await interaction.followUp({
 //                 embeds: [successEmbed],
@@ -242,13 +242,13 @@ module.exports = { embedCall, votingEmbed: vE };
 //         }
 //         else {
 //             const start = performance.now();
-//             errorEmbed.setTitle('Упс...').setDescription('Вы не комиссар.').setTimestamp()
+//             errorEmbed.setTitle('Ошибка').setDescription('Недостаточно прав.').setTimestamp()
 //                 .setFooter({
 //                     text: 'Kaia | Голосование',
 //                     iconURL: interaction.client.user.displayAvatarURL()
 //                 });
 //             const elapsed = performance.now() - start;
-//             errorEmbed.setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
+//             errorEmbed.setAuthor({ name: 'Обработано за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() });
 //
 //             await interaction.reply({ embeds: [errorEmbed], flags: discord.MessageFlags.Ephemeral });
 //         }

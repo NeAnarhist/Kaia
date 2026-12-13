@@ -3,7 +3,7 @@ const { modrole } = require('../../../config.json');
 const logger = require('../../../utils/logstandart.js');
 
 const MUTE_DURATION = 24 * 60 * 60 * 1000; // 1 day
-const MUTE_REASON = 'Выдано временное наказание.';
+const MUTE_REASON = 'Временное ограничение общения.';
 
 module.exports = {
     data: new discord.SlashCommandBuilder()
@@ -17,7 +17,7 @@ module.exports = {
     async execute(interaction) {
         if (!interaction.member?.roles?.cache.has(modrole)) {
             return interaction.reply({
-                content: 'Вы не комиссар.',
+                content: 'Недостаточно прав.',
                 flags: discord.MessageFlags.Ephemeral,
             });
         }
@@ -36,7 +36,7 @@ module.exports = {
 
         if (!member.moderatable) {
             return interaction.editReply({
-                content: 'Недостаточно прав для мута этого участника. Проверьте иерархию ролей и права бота.',
+                content: 'Недостаточно прав для ограничения этого участника. Проверьте иерархию ролей и права бота.',
             });
         }
 
@@ -49,7 +49,7 @@ module.exports = {
             );
 
             return interaction.editReply({
-                content: `Участник ${member} замучен на 1 день.`,
+                content: `Участник ${member} ограничен в общении на 1 день.`,
             });
         } catch (error) {
             logger.error(
@@ -58,7 +58,7 @@ module.exports = {
             );
 
             return interaction.editReply({
-                content: 'Не удалось замутить участника.',
+                content: 'Не удалось применить ограничение к участнику.',
             });
         }
     },
