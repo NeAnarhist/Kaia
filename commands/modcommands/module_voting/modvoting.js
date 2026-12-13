@@ -2,6 +2,13 @@ const discord = require('discord.js');
 const { rules, modrole, owner_id } = require('../../../config.json');
 const { finishvoting, handleVote, timers, dbstartvoting, updateapprove, updaterefuse, updateskipvote } = require('./processing.js');
 const logger = require('../../../utils/logstandart.js');
+const { rules, modrole, banditrole, memberrole, owner_id, guildid } = require('../../../config.json');
+const { finishvoting, handleVote, timers, dbstartvoting, updateapprove, updaterefuse, updateskipvote } = require('./processing.js')
+
+const { embedCall } = require('../../../embed.js')
+
+const { buildVotingEmbed } = require('./processing.js');
+
 // переменные
 const choices = Object.keys(rules).map(key => ( { name: key, value: key } ));
 
@@ -12,6 +19,7 @@ module.exports = {
     .addIntegerOption(option => option.setName('time').setDescription('Choose time'))
     .addBooleanOption(option => option.setName('ban').setDescription('Ban?')),
     async execute(interaction, client) {
+        const start = performance.now();
         if (interaction.member.roles.cache.has(modrole)) {
             const time = interaction.options.getInteger('time') * 3600000;
             const member = String(interaction.options.getUser('member').id);
@@ -20,10 +28,10 @@ module.exports = {
             const removerole = rules[rule].serious;
             
             if (rules[rule].mute < time || rules[rule].ban != ban && rules[rule].ban === false) {
-                await interaction.reply({ content: 'Несоразмерное наказание.', flags: discord.MessageFlags.Ephemeral });
+                await interaction.reply({ embeds: [embedCall(1, true, performance.now() - start)], flags: discord.MessageFlags.Ephemeral });
                 return
             } else if (member === owner_id) {
-                await interaction.reply({ content: 'А нахуй пойти не хочешь?', flags: discord.MessageFlags.Ephemeral });
+                await interaction.reply({ embeds: [embedCall(2, true, performance.now() - start)], flags: discord.MessageFlags.Ephemeral });
                 return
             }
             
@@ -33,24 +41,32 @@ module.exports = {
 
             const row = new discord.ActionRowBuilder().addComponents(approvebutton, refusebutton, skiptimebutton);
 
+            const target = interaction.options.getUser('member');
+
+            const modaction = JSON.stringify({ mute: time, ban: ban, removerole: removerole, rule: rule});
+
             await interaction.reply({
-                content: 'Голосов за: 0 Голосов против: 0 Голосов за пропуск: 0',
+                embeds: [buildVotingEmbed(
+                    target,
+                    modaction,
+                    interaction.client,
+                    performance.now() - start
+                )],
                 components: [row]
             });
 
             const message = await interaction.fetchReply();
-            const modaction = JSON.stringify({ mute: time, ban: ban, removerole: removerole });
             dbstartvoting.run(message.id, member, modaction);
             
             await interaction.followUp({
-                content: 'Голосование создано.',
+                embeds: [embedCall(1, false, performance.now() - start)],
                 flags: discord.MessageFlags.Ephemeral
             });
             timers.set(message.id, setTimeout(() => {
                 finishvoting(message, client).catch((error) => 
                     logger.error(`module_voting/modvoting.js`, `Error in finishvoting: ${error?.stack ?? error}`));
             }, 86400000));
-        } else interaction.reply({ content: 'Вы не комиссар.', flags: discord.MessageFlags.Ephemeral });
+        } else interaction.reply({ embeds: [embedCall(3, true, performance.now() - start)], flags: discord.MessageFlags.Ephemeral });
 },
     approveExecute: async (interaction) => await handleVote(interaction, updateapprove),
     refuseExecute: async (interaction) => await handleVote(interaction, updaterefuse),

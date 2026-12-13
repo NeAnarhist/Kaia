@@ -4,7 +4,7 @@ const { token, guildid } = require('./config.json');
 const { initial_database } = require('./database/dbinit.js');
 const logger = require('./utils/logstandart.js');
 const fs = require('node:fs');
-const path = require('node:path');  
+const path = require('node:path');
 
 // Переменные
 const comdir = path.resolve(path.join(__dirname, 'commands'));
