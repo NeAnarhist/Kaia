@@ -19,7 +19,7 @@ module.exports = {
         const member = interaction.options.getMember('member') ?? interaction.member; // Получаем пользователя по Серверу (При пустом пользователе указывается автор вызова)
 
         const joinedAt = member.joinedAt; // Получаем дата входа на сервер
-        const dossier = selectdoss.get(user.id).general_dossier ?? '';
+        const dossier = selectdoss.get(user.id)?.general_dossier ?? '';
 
         const importantRoleIds = [
             config.modrole,
@@ -31,14 +31,12 @@ module.exports = {
         ]; // ID важных ролей сгруппированные из config.json
 
         const important_roles = member.roles.cache
-            .filter(role => role.id !== interaction.guild.id)
-            .filter(role => importantRoleIds.includes(role.id))
+            .filter(role => role.id !== interaction.guild.id && importantRoleIds.includes(role.id))
             .map(role => role.toString())
             .join(', ') || 'Нет ролей'; // Важные Роли
 
         const secondary_roles = member.roles.cache
-            .filter(role => role.id !== interaction.guild.id)
-            .filter(role => !importantRoleIds.includes(role.id))
+            .filter(role => role.id !== interaction.guild.id && !importantRoleIds.includes(role.id))
             .map(role => role.toString())
             .join(', ') || 'Нет ролей'; // Второстепенные Роли
 
@@ -47,7 +45,7 @@ module.exports = {
         const embed = new EmbedBuilder()
             .setColor(0x2d2f20)
             .setTitle("Досье | " + member.displayName + ' (@' + user.username + ')')
-            .setDescription("**Основные Роли:**  " + important_roles + '\n\n**Второстепенные Роли:**  ' + secondary_roles + `\n\nКомментарии: ${null}`)
+            .setDescription("**Основные Роли:**  " + important_roles + '\n\n**Второстепенные Роли:**  ' + secondary_roles + `\n\nКомментарии: ${dossier || 'Нет комментариев'}`)
             .setAuthor({ name: 'Я это вывела за '+ elapsed.toFixed(2) + ' мс', iconURL: interaction.client.user.displayAvatarURL() })
             .setThumbnail(user.avatarURL({ size: 2048 }))
             .addFields({ name: 'Время на сервере: ', value: formatTime(Date.now() - joinedAt.getTime()) })
