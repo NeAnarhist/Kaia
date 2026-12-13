@@ -96,20 +96,21 @@ function reg_events(dir) {
         }
 
         if (file.isFile() && path.extname(file.name) === '.js') {
+            const eventPath = path.relative(__dirname, path.join(dir, file.name));
             const event = require(path.join(dir, file.name));
             if ('name' in event) {
                 const handler = async (...args) => {
                     try {
                         await event.execute(...args);
                     } catch (error) {
-                        logger.error(`Events`, `Event ${event.name} failed: ${error?.stack ?? error}`);
+                        logger.error(eventPath, `Event ${event.name} failed: ${error?.stack ?? error}`);
                     }
                 };
 
                 if (event.once === true) client.once(event.name, handler);
                 else client.on(event.name, handler);
 
-                logger.info(`Kernel`, `Event ${event.name} is registered.`);
+                logger.info(eventPath, `Event ${event.name} is registered.`);
             }
         }
     }
