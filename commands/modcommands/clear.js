@@ -1,5 +1,5 @@
 const discord = require('discord.js');
-const { modrole } = require('../config.json');
+const { modrole } = require('../../config.json');
 
 module.exports = {
     data: new discord.SlashCommandBuilder()

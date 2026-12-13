@@ -26,7 +26,9 @@ module.exports = {
             const target = interaction.options.getUser('member');
             const modaction = JSON.stringify({ amnesty: { full: full } });
 
-            await interaction.reply({
+            await interaction.deferReply();
+
+            await interaction.editReply({
                 embeds: [buildVotingEmbed(
                     target,
                     modaction,
@@ -47,7 +49,7 @@ module.exports = {
                 finishvoting(message, client).catch((error) => 
                     logger.error(`module_voting/amnesty.js`, `Error in finishvoting: ${error?.stack ?? error}`));
             }, 86400000));
-        } else interaction.reply({ embeds: [embedCall(3, true, performance.now() - start)], flags: discord.MessageFlags.Ephemeral });
+        } else return interaction.reply({ embeds: [embedCall(3, true, performance.now() - start)], flags: discord.MessageFlags.Ephemeral });
 },
     approveExecute: async (interaction) => await handleVote(interaction, updateapprove),
     refuseExecute: async (interaction) => await handleVote(interaction, updaterefuse),

@@ -17,11 +17,13 @@ module.exports = {
             return interaction.reply({ embeds: [embedCall(3, true, performance.now() - start)], flags: MessageFlags.Ephemeral });
         }
 
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
         const user = interaction.options.getUser('member') ?? interaction.user;
         const note = interaction.options.getString('note');
 
         updatedoss.run(note, user.id);
 
-        return interaction.reply({ embeds: [embedCall(4, false, performance.now() - start)], flags: MessageFlags.Ephemeral });
+        return interaction.editReply({ embeds: [embedCall(4, false, performance.now() - start)] });
     },
 };

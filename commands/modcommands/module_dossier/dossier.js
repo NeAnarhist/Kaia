@@ -13,6 +13,8 @@ module.exports = {
     async execute(interaction) {
         const start = performance.now(); // Измеряем старт
 
+        await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
         const user = interaction.options.getUser('member') ?? interaction.user; // Получаем пользователя по Discord (При пустом пользователе указывается автор вызова)
         const member = interaction.options.getMember('member') ?? interaction.member; // Получаем пользователя по Серверу (При пустом пользователе указывается автор вызова)
 
@@ -54,6 +56,6 @@ module.exports = {
                 iconURL: interaction.client.user.displayAvatarURL()
         });
 
-        await interaction.reply( { embeds: [embed], flags: MessageFlags.Ephemeral } );
+        await interaction.editReply({ embeds: [embed] });
     },
 };
