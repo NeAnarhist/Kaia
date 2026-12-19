@@ -15,7 +15,8 @@ module.exports = {
     .addStringOption(option => option.setName('rule').setDescription('Choose rule').setRequired(true).addChoices(...choices))
     .addUserOption(option => option.setName('member').setDescription('Choose member').setRequired(true))
     .addIntegerOption(option => option.setName('time').setDescription('Choose time'))
-    .addBooleanOption(option => option.setName('ban').setDescription('Ban?')),
+    .addBooleanOption(option => option.setName('ban').setDescription('Ban?'))
+    .addStringOption(option => option.setName('extra_comments').setDescription('Extra comments you want to add?')),
     async execute(interaction, client) {
         const start = performance.now();
         if (interaction.member.roles.cache.has(modrole)) {
@@ -24,7 +25,8 @@ module.exports = {
             const rule = interaction.options.getString('rule');
             const ban = interaction.options.getBoolean('ban') ?? false;
             const removerole = rules[rule].serious;
-            
+            const extra_comments = interaction.options.getString('extra_comments');
+
             if (rules[rule].mute < time || rules[rule].ban != ban && rules[rule].ban === false) {
                 await interaction.reply({ embeds: [embedCall(1, true, performance.now() - start)], flags: discord.MessageFlags.Ephemeral });
                 return;
@@ -50,7 +52,8 @@ module.exports = {
                     target,
                     modaction,
                     interaction.client,
-                    performance.now() - start
+                    performance.now() - start,
+                    extra_comments
                 )],
                 components: [row]
             });

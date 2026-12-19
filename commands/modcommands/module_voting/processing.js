@@ -12,14 +12,19 @@ const dbstartvoting = db.prepare(`INSERT INTO mod_voting_table (votemesid, targe
 const timers = new Map();
 const finalizing = new Set();
 
-function buildVotingEmbed(member, action, client, elapsed = 0) {
+const selectdoss = db.prepare(`SELECT general_dossier FROM user_general WHERE id = ?`); // Для досье конкретно в этом файле
+
+function buildVotingEmbed(member, action, client, elapsed = 0, extra_comments) {
     const data = typeof action === 'string' ? JSON.parse(action) : action;
     const user = member.user ?? member;
+
+    const dossier = selectdoss.get(user.id)?.general_dossier ?? '';
+
     const embed = new EmbedBuilder()
         .setColor(0x2d2f20)
         .setTitle('Голосование')
         .setThumbnail(user.displayAvatarURL({ size: 256 }))
-        .setDescription('Голосование начато. Подробности ниже.')
+        .setDescription(`Подробности:\n- Досье: ${dossier}\n- Доп. Комм.: ${extra_comments}`)
         .setTimestamp()
         .setFooter({
             text: 'Kaia | Голосование',
@@ -42,7 +47,7 @@ function buildVotingEmbed(member, action, client, elapsed = 0) {
     ].join('\n');
 
     embed.addFields(
-        { name: 'Подробности:', value: details },
+        { name: 'Приговор:', value: details },
         { name: 'За:', value: '0', inline: true },
         { name: 'Против:', value: '0', inline: true },
         { name: 'Пропуск:', value: '0', inline: true }
