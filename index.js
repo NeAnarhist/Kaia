@@ -5,6 +5,7 @@ const { initial_database } = require('./database/dbinit.js');
 const logger = require('./utils/logstandart.js');
 const fs = require('node:fs');
 const path = require('node:path');
+const cli = require('./utils/cli.js');
 
 // Переменные
 const comdir = path.resolve(path.join(__dirname, 'commands'));
@@ -30,6 +31,7 @@ client.once(discord.Events.ClientReady, async (bot) => {
     });
 
     logger.succes(`Kernel`, `Bot ${bot.user.displayName} is ready.`);
+    cli();
 });
 // Рекурсивная функция регистрации команд в .commands
 function reg_command(dir) {
