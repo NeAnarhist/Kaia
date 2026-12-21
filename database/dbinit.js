@@ -15,8 +15,11 @@ function initial_database() {
         );
         
         CREATE TABLE IF NOT EXISTS events_dossier(
-        id INTEGER PRIMARY KEY REFERENCES user_general(id) ON DELETE CASCADE,
-        dossier TEXT
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id TEXT NOT NULL REFERENCES user_general(id) ON DELETE CASCADE,
+        author_id TEXT NOT NULL,
+        event_date INTEGER,
+        dossier TEXT NOT NULL
         );
         
         CREATE TABLE IF NOT EXISTS mod_voting_table(
