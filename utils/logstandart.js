@@ -4,7 +4,9 @@ const logger = {
         blue: '\x1b[34m',
         yellow: '\x1b[33m',
         red: '\x1b[31m',
-        green: `\x1b[32m`
+        green: `\x1b[32m`,
+        cyan: '\x1b[36m',
+        magenta: '\x1b[35m',
     },
 
     info(name, message) {
@@ -20,7 +22,11 @@ const logger = {
     },
 
     succes(name, message) {
-        console.error(`${this.colors.green}[${name}/INFO]${this.colors.reset} ${message}`);
+        console.log(`${this.colors.green}[${name}/INFO]${this.colors.reset} ${message}`);
+    },
+
+    cli(name, message) {
+        console.log(`${this.colors.cyan}[${name}/INFO]${this.colors.reset} ${message}`);
     }
 };
 

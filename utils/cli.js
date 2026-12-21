@@ -12,7 +12,7 @@ function startCLI() {
         rl.question('Enter your SQL code: ', (query) => {
             try {
                 db.exec(query);
-                logger.info('CLI', 'Request completed.');
+                logger.cli('CLI', 'Request completed.');
                 ask();
             } catch(error) {
                 logger.error('CLI', `Request cancel: ${error}`);
