@@ -12,8 +12,15 @@ function startCLI() {
         rl.question('Enter your SQL code: ', (query) => {
             try {
                 db.exec(query);
-                logger.cli('CLI', 'Request completed.');
-                ask();
+                if (query.split(' ')[0] === 'SELECT'){
+                    const data = db.prepare(query).all();
+                    logger.cli('CLI', 'Request completed:')
+                    console.table(data);
+                    ask();
+                } else {
+                    logger.cli('CLI', 'Request completed.');
+                    ask();
+                }
             } catch(error) {
                 logger.error('CLI', `Request cancel: ${error}`);
                 ask();
