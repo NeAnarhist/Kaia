@@ -1,10 +1,10 @@
 const express = require('express');
 const router = express.Router();
 const { auth } = require('../middleware/auth.js');
-
 router.use(auth);
 
-router.post('/', (req, res) => {
+router.post('/', async (req, res) => {
+    console.log(req.body);
     res.status(200).send('Success');
 })
 
