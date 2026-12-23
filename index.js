@@ -6,7 +6,8 @@ const logger = require('./utils/logstandart.js');
 const fs = require('node:fs');
 const path = require('node:path');
 const cli = require('./utils/cli.js');
-
+const { startServer } = require('./api/src/server.js')
+ 
 // Переменные
 const comdir = path.resolve(path.join(__dirname, 'commands'));
 const eventsPath = path.join(__dirname, 'events');
@@ -119,6 +120,7 @@ function reg_events(dir) {
 }
 reg_command(comdir);
 reg_events(eventsPath);
+startServer();
 
 client.login(token).catch((error) => {
     logger.error(`Kernel`, `Failed to log in: ${error?.stack ?? error}`);
